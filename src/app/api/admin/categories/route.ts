@@ -3,22 +3,40 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/auth";
 
-const DEFAULT_CATEGORIES = [
-  "Women / Kameez",
-  "Women / Shrug",
-  "Women / Abaya",
-  "Women / Shirt",
-  "Women / Kimono",
-  "Men / Panjabi",
-  "Men / Shirt",
-  "Kids / Festive",
-  "Bags",
-  "Jewellery",
+const DEFAULT_HIERARCHY: { parent: string; children: string[] }[] = [
+  {
+    parent: "Women",
+    children: ["Kameez", "Shrug", "Abaya", "Shirt", "Kimono"],
+  },
+  {
+    parent: "Men",
+    children: ["Panjabi", "Polo T-Shirt", "Casual Shirt"],
+  },
+  {
+    parent: "Kids",
+    children: ["Girls Wear", "Boys Wear", "Festive Kids"],
+  },
+  {
+    parent: "Bags",
+    children: ["Tote Bags", "Clutches"],
+  },
+  {
+    parent: "Jewellery",
+    children: ["Earrings", "Necklaces"],
+  },
 ];
 
 const CreateCategorySchema = z.object({
   name: z.string().min(2).max(80),
+  parentId: z.string().nullable().optional(),
 });
+
+function toSlug(val: string) {
+  return val
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "");
+}
 
 export async function GET() {
   const session = await getSessionUser();
@@ -27,23 +45,42 @@ export async function GET() {
   }
 
   let categories = await prisma.category.findMany({
-    orderBy: { name: "asc" },
+    orderBy: [{ parentId: "asc" }, { name: "asc" }],
+    include: {
+      parent: { select: { id: true, name: true } },
+      children: { select: { id: true, name: true } },
+    },
   });
 
-  if (categories.length === 0) {
-    for (const name of DEFAULT_CATEGORIES) {
-      const slug = name
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/(^-|-$)/g, "");
-      await prisma.category.upsert({
-        where: { name },
+  const hasHierarchy = categories.some((c) => c.parentId !== null);
+  if (categories.length === 0 || !hasHierarchy) {
+    for (const group of DEFAULT_HIERARCHY) {
+      const parentCat = await prisma.category.upsert({
+        where: { name: group.parent },
         update: {},
-        create: { name, slug },
+        create: { name: group.parent, slug: toSlug(group.parent) },
       });
+
+      for (const childName of group.children) {
+        const fullChildName = `${group.parent} / ${childName}`;
+        await prisma.category.upsert({
+          where: { name: fullChildName },
+          update: { parentId: parentCat.id },
+          create: {
+            name: fullChildName,
+            slug: toSlug(fullChildName),
+            parentId: parentCat.id,
+          },
+        });
+      }
     }
+
     categories = await prisma.category.findMany({
-      orderBy: { name: "asc" },
+      orderBy: [{ parentId: "asc" }, { name: "asc" }],
+      include: {
+        parent: { select: { id: true, name: true } },
+        children: { select: { id: true, name: true } },
+      },
     });
   }
 
@@ -66,14 +103,29 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const name = parsed.data.name.trim();
-    const slug = name
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/(^-|-$)/g, "");
+    const rawName = parsed.data.name.trim();
+    const parentId = parsed.data.parentId || null;
+
+    let finalName = rawName;
+    if (parentId) {
+      const parent = await prisma.category.findUnique({ where: { id: parentId } });
+      if (!parent) {
+        return NextResponse.json({ error: "Parent category not found" }, { status: 404 });
+      }
+      if (!rawName.toLowerCase().startsWith(parent.name.toLowerCase())) {
+        finalName = `${parent.name} / ${rawName}`;
+      }
+    }
 
     const category = await prisma.category.create({
-      data: { name, slug },
+      data: {
+        name: finalName,
+        slug: toSlug(finalName),
+        parentId,
+      },
+      include: {
+        parent: { select: { id: true, name: true } },
+      },
     });
 
     return NextResponse.json({ category }, { status: 201 });

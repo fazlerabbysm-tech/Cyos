@@ -47,20 +47,11 @@ interface AdminCategory {
   id: string;
   name: string;
   slug: string;
+  parentId: string | null;
+  parent?: { id: string; name: string } | null;
 }
 
 type AdminTab = "dashboard" | "orders" | "products" | "add-product" | "categories";
-
-const IMAGE_PRESETS = [
-  { label: "Teal Floral Shrug", url: "/images/new-arrival-shrug.jpg" },
-  { label: "Red Floral Shrug", url: "/images/sale-shrug-red.jpg" },
-  { label: "Pink Karchupi Kameez", url: "/images/sale-kameez-pink.jpg" },
-  { label: "Black Karchupi Kameez", url: "/images/sale-kameez-black.jpg" },
-  { label: "Coral Abaya", url: "/images/cat-abaya.jpg" },
-  { label: "Leopard Tunic Shirt", url: "/images/cat-shirt.jpg" },
-  { label: "Red Painted Shirt", url: "/images/sale-shirt-red.jpg" },
-  { label: "Pink Painted Shirt", url: "/images/sale-shirt-pink.jpg" },
-];
 
 const ALL_SIZES = ["XS", "S", "M", "L", "XL", "XXL", "XXXL", "FREE"];
 
@@ -115,6 +106,7 @@ export default function AdminDashboardPage() {
 
   // New Category Form State
   const [newCatName, setNewCatName] = useState("");
+  const [newCatParentId, setNewCatParentId] = useState("");
   const [catMsg, setCatMsg] = useState("");
   const [catErr, setCatErr] = useState("");
 
@@ -124,11 +116,11 @@ export default function AdminDashboardPage() {
   const [salePriceBdt, setSalePriceBdt] = useState("");
   const [sku, setSku] = useState("");
   const [color, setColor] = useState("Multi");
-  const [category, setCategory] = useState("Women / Kameez");
+  const [category, setCategory] = useState("");
   const [collection, setCollection] = useState<
     "new-arrival" | "sale" | "women" | "men" | "kids"
   >("new-arrival");
-  const [image, setImage] = useState("/images/sale-kameez-pink.jpg");
+  const [image, setImage] = useState("");
   const [uploadedFileName, setUploadedFileName] = useState("");
   const [description, setDescription] = useState("");
   const [sizes, setSizes] = useState<string[]>(["S", "M", "L", "XL"]);
@@ -157,7 +149,9 @@ export default function AdminDashboardPage() {
       setCategories(loadedCats);
       if (loadedCats.length > 0) {
         setCategory((prev) =>
-          loadedCats.some((c) => c.name === prev) ? prev : loadedCats[0].name
+          prev && loadedCats.some((c) => c.name === prev)
+            ? prev
+            : loadedCats[0].name
         );
       }
     }
@@ -218,6 +212,11 @@ export default function AdminDashboardPage() {
     setProductMsg("");
     setProductErr("");
 
+    if (!image) {
+      setProductErr("Please upload a product image.");
+      return;
+    }
+
     if (sizes.length === 0) {
       setProductErr("Select at least one size.");
       return;
@@ -252,6 +251,7 @@ export default function AdminDashboardPage() {
     setSalePriceBdt("");
     setSku("");
     setDescription("");
+    setImage("");
     setUploadedFileName("");
     await loadAdminData();
   };
@@ -280,7 +280,10 @@ export default function AdminDashboardPage() {
     const res = await fetch("/api/admin/categories", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: newCatName }),
+      body: JSON.stringify({
+        name: newCatName,
+        parentId: newCatParentId || null,
+      }),
     });
     const data = await res.json();
     if (!res.ok) {
@@ -289,11 +292,12 @@ export default function AdminDashboardPage() {
     }
     setCatMsg(`Category "${data.category.name}" created!`);
     setNewCatName("");
+    setNewCatParentId("");
     await loadAdminData();
   };
 
   const handleDeleteCategory = async (id: string) => {
-    if (!confirm("Delete this category?")) return;
+    if (!confirm("Delete this category (and any sub-categories)?")) return;
     await fetch(`/api/admin/categories?id=${encodeURIComponent(id)}`, {
       method: "DELETE",
     });
@@ -304,6 +308,18 @@ export default function AdminDashboardPage() {
     setActiveTab(tab);
     setSidebarOpen(false);
   };
+
+  const parentCategories = categories.filter((c) => !c.parentId);
+  const orderedCategories: AdminCategory[] = [];
+  for (const parent of parentCategories) {
+    orderedCategories.push(parent);
+    const subs = categories.filter((c) => c.parentId === parent.id);
+    orderedCategories.push(...subs);
+  }
+  const orphans = categories.filter(
+    (c) => c.parentId && !parentCategories.some((p) => p.id === c.parentId)
+  );
+  orderedCategories.push(...orphans);
 
   const totalRevenue = orders.reduce((sum, o) => sum + o.totalBdt, 0);
   const filteredProducts =
@@ -819,13 +835,14 @@ export default function AdminDashboardPage() {
                           Product Category *
                         </label>
                         <select
+                          required
                           value={category}
                           onChange={(e) => setCategory(e.target.value)}
                           className={styles.select}
                         >
-                          {categories.map((cat) => (
+                          {orderedCategories.map((cat) => (
                             <option key={cat.id} value={cat.name}>
-                              {cat.name}
+                              {cat.parentId ? `— ${cat.name}` : cat.name}
                             </option>
                           ))}
                         </select>
@@ -841,39 +858,12 @@ export default function AdminDashboardPage() {
                           className={styles.input}
                         />
                       </div>
-
-                      <div className={styles.field}>
-                        <label className={styles.label}>
-                          Preset Image (Optional)
-                        </label>
-                        <select
-                          value={
-                            IMAGE_PRESETS.some((p) => p.url === image)
-                              ? image
-                              : ""
-                          }
-                          onChange={(e) => {
-                            if (e.target.value) {
-                              setImage(e.target.value);
-                              setUploadedFileName("");
-                            }
-                          }}
-                          className={styles.select}
-                        >
-                          <option value="">-- Custom Uploaded Image --</option>
-                          {IMAGE_PRESETS.map((p) => (
-                            <option key={p.url} value={p.url}>
-                              {p.label}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
                     </div>
 
-                    {/* Direct Image Upload */}
+                    {/* Direct Image Upload Only */}
                     <div className={styles.field} style={{ marginTop: 14 }}>
                       <label className={styles.label}>
-                        Direct Image Upload *
+                        Product Image Upload *
                       </label>
                       <div className={styles.uploadRow}>
                         <label className={styles.uploadLabel}>
@@ -881,7 +871,7 @@ export default function AdminDashboardPage() {
                           <span>
                             {uploadedFileName
                               ? `Uploaded: ${uploadedFileName}`
-                              : "Choose Product Photo (JPG/PNG/WebP)"}
+                              : "Upload Product Photo (JPG/PNG/WebP)"}
                           </span>
                           <input
                             type="file"
@@ -950,7 +940,9 @@ export default function AdminDashboardPage() {
             {activeTab === "categories" && (
               <>
                 <div className={styles.pageHeader}>
-                  <h1 className={styles.pageTitle}>Product Categories</h1>
+                  <h1 className={styles.pageTitle}>
+                    Product Categories (Parent &amp; Sub-Categories)
+                  </h1>
                 </div>
 
                 {/* Add Category Form */}
@@ -967,17 +959,34 @@ export default function AdminDashboardPage() {
                       alignItems: "flex-end",
                     }}
                   >
-                    <div className={styles.field} style={{ flex: 1, minWidth: 220 }}>
+                    <div className={styles.field} style={{ flex: 1, minWidth: 200 }}>
                       <label className={styles.label}>Category Name *</label>
                       <input
                         type="text"
                         required
                         value={newCatName}
                         onChange={(e) => setNewCatName(e.target.value)}
-                        placeholder="e.g. Women / Saree"
+                        placeholder="e.g. Saree or Winter Wear"
                         className={styles.input}
                       />
                     </div>
+
+                    <div className={styles.field} style={{ flex: 1, minWidth: 200 }}>
+                      <label className={styles.label}>Parent Category</label>
+                      <select
+                        value={newCatParentId}
+                        onChange={(e) => setNewCatParentId(e.target.value)}
+                        className={styles.select}
+                      >
+                        <option value="">None (Top-Level Parent Category)</option>
+                        {parentCategories.map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
                     <button type="submit" className={styles.primaryBtn}>
                       <PlusCircle size={15} />
                       <span>Add Category</span>
@@ -987,25 +996,26 @@ export default function AdminDashboardPage() {
                   {catErr && <p className={styles.msgError}>{catErr}</p>}
                 </div>
 
-                {/* Categories List */}
+                {/* Categories Hierarchy List */}
                 <div className={styles.wpCard}>
                   <div className={styles.wpCardHeader}>
                     <h2 className={styles.wpCardTitle}>
-                      All Product Categories ({categories.length})
+                      All Categories ({orderedCategories.length})
                     </h2>
                   </div>
                   <div className={styles.tableWrap}>
                     <table className={styles.table}>
                       <thead>
                         <tr>
-                          <th>Category Name</th>
+                          <th>Category</th>
+                          <th>Type</th>
                           <th>Slug</th>
                           <th>Products</th>
                           <th>Action</th>
                         </tr>
                       </thead>
                       <tbody>
-                        {categories.map((cat) => {
+                        {orderedCategories.map((cat) => {
                           const count = products.filter(
                             (p) =>
                               p.category.toLowerCase() ===
@@ -1014,7 +1024,18 @@ export default function AdminDashboardPage() {
                           return (
                             <tr key={cat.id}>
                               <td>
-                                <strong>{cat.name}</strong>
+                                {cat.parentId ? (
+                                  <span style={{ paddingLeft: 18 }}>
+                                    — {cat.name}
+                                  </span>
+                                ) : (
+                                  <strong>{cat.name}</strong>
+                                )}
+                              </td>
+                              <td>
+                                <span className={styles.statusBadge}>
+                                  {cat.parentId ? "Sub-Category" : "Parent"}
+                                </span>
                               </td>
                               <td>{cat.slug}</td>
                               <td>{count}</td>
