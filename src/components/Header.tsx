@@ -28,7 +28,7 @@ export function Header() {
     if (!q) return;
     trackFbEvent("Search", { search_string: q });
     setSearchOpen(false);
-    router.push(`/women?q=${encodeURIComponent(q)}`);
+    router.push(`/search?q=${encodeURIComponent(q)}`);
   };
 
   return (
@@ -83,6 +83,13 @@ export function Header() {
             placeholder="Search products, categories..."
             className={styles.mobileSearchInput}
           />
+          <button
+            type="submit"
+            className={styles.iconBtn}
+            aria-label="Submit search"
+          >
+            <Search size={18} />
+          </button>
           <button
             type="button"
             className={styles.iconBtn}

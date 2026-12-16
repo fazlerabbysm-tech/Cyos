@@ -29,6 +29,9 @@ export async function GET(req: NextRequest) {
         { title: { contains: q, mode: "insensitive" } },
         { description: { contains: q, mode: "insensitive" } },
         { category: { contains: q, mode: "insensitive" } },
+        { color: { contains: q, mode: "insensitive" } },
+        { sku: { contains: q, mode: "insensitive" } },
+        { collection: { contains: q, mode: "insensitive" } },
       ];
     }
 
