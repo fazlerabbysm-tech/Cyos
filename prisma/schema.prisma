@@ -141,3 +141,16 @@ model Category {
   deletedAt DateTime?
   createdAt DateTime   @default(now())
 }
+
+model HeroBanner {
+  id          String   @id @default(cuid())
+  prefix      String   @default("UP TO")
+  headline    String
+  subHeadline String
+  cta         String
+  link        String   @default("/sale")
+  image       String
+  active      Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+}

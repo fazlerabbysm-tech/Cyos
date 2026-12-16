@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Header } from "@/components/Header";
@@ -14,14 +14,37 @@ import {
 } from "@/data/homepage";
 import styles from "./page.module.css";
 
+interface HeroSlide {
+  id: string;
+  headline: string;
+  subHeadline: string;
+  prefix: string;
+  cta: string;
+  link?: string;
+  image: string;
+}
+
 export default function HomePage() {
+  const [heroSlides, setHeroSlides] = useState<HeroSlide[]>(HERO_SLIDES);
   const [heroIndex, setHeroIndex] = useState(0);
   const [arrivalIndex, setArrivalIndex] = useState(0);
   const [activeCategoryTab, setActiveCategoryTab] = useState<string>("women");
   const [categoryOffset, setCategoryOffset] = useState(0);
   const [saleOffset, setSaleOffset] = useState(0);
 
-  const currentHero = HERO_SLIDES[heroIndex];
+  useEffect(() => {
+    fetch("/api/banners")
+      .then((r) => r.json())
+      .then((data) => {
+        if (Array.isArray(data.banners) && data.banners.length > 0) {
+          setHeroSlides(data.banners);
+          setHeroIndex(0);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const currentHero = heroSlides[heroIndex] ?? heroSlides[0];
   const currentArrival = NEW_ARRIVAL_SLIDES[arrivalIndex];
   const categoryTiles = CATEGORY_TILES_BY_TAB[activeCategoryTab] || [];
 
@@ -62,7 +85,9 @@ export default function HomePage() {
               <p className={styles.heroPrefix}>{currentHero.prefix}</p>
               <h1 className={styles.heroPercent}>{currentHero.headline}</h1>
               <p className={styles.heroDiscount}>{currentHero.subHeadline}</p>
-              <p className={styles.heroCtaText}>{currentHero.cta}</p>
+              <Link href={currentHero.link || "/sale"} className={styles.heroCtaText}>
+                {currentHero.cta}
+              </Link>
               <div className={styles.heroMeta}>
                 <span>@cyoslifestyle</span>
                 <span>cyosbd.com</span>
@@ -71,7 +96,7 @@ export default function HomePage() {
           </div>
 
           <div className={styles.heroDots} role="tablist" aria-label="Hero slides">
-            {HERO_SLIDES.map((slide, idx) => (
+            {heroSlides.map((slide, idx) => (
               <button
                 key={slide.id}
                 type="button"

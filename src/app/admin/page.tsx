@@ -17,6 +17,7 @@ import {
   X,
   Upload,
   Eye,
+  Image as ImageIcon,
 } from "lucide-react";
 import { CyosLogo } from "@/components/CyosLogo";
 import { useStore } from "@/components/StoreContext";
@@ -69,12 +70,24 @@ interface AdminCategory {
   parent?: { id: string; name: string } | null;
 }
 
+interface AdminBanner {
+  id: string;
+  prefix: string;
+  headline: string;
+  subHeadline: string;
+  cta: string;
+  link: string;
+  image: string;
+  active: boolean;
+}
+
 type AdminTab =
   | "dashboard"
   | "orders"
   | "products"
   | "add-product"
   | "categories"
+  | "banners"
   | "trash";
 
 const ALL_SIZES = ["XS", "S", "M", "L", "XL", "XXL", "XXXL", "FREE"];
@@ -145,12 +158,24 @@ export default function AdminDashboardPage() {
   const [products, setProducts] = useState<AdminProduct[]>([]);
   const [orders, setOrders] = useState<AdminOrder[]>([]);
   const [categories, setCategories] = useState<AdminCategory[]>([]);
+  const [banners, setBanners] = useState<AdminBanner[]>([]);
   const [trashedProducts, setTrashedProducts] = useState<AdminProduct[]>([]);
   const [trashedCategories, setTrashedCategories] = useState<AdminCategory[]>(
     []
   );
   const [trashedOrders, setTrashedOrders] = useState<AdminOrder[]>([]);
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
+
+  // Hero Banner Form State
+  const [bannerPrefix, setBannerPrefix] = useState("UP TO");
+  const [bannerHeadline, setBannerHeadline] = useState("");
+  const [bannerSubHeadline, setBannerSubHeadline] = useState("");
+  const [bannerCta, setBannerCta] = useState("Grab Yours Now");
+  const [bannerLink, setBannerLink] = useState("/sale");
+  const [bannerImage, setBannerImage] = useState("");
+  const [bannerFileName, setBannerFileName] = useState("");
+  const [bannerMsg, setBannerMsg] = useState("");
+  const [bannerErr, setBannerErr] = useState("");
 
   // New Category Form State
   const [newCatName, setNewCatName] = useState("");
@@ -193,11 +218,12 @@ export default function AdminDashboardPage() {
   const isAdmin = user?.role === "admin";
 
   const loadAdminData = useCallback(async () => {
-    const [prodRes, ordRes, catRes, trashRes] = await Promise.all([
+    const [prodRes, ordRes, catRes, trashRes, bannerRes] = await Promise.all([
       fetch("/api/admin/products"),
       fetch("/api/admin/orders"),
       fetch("/api/admin/categories"),
       fetch("/api/admin/trash"),
+      fetch("/api/admin/banners"),
     ]);
     if (prodRes.ok) {
       const pData = await prodRes.json();
@@ -224,6 +250,10 @@ export default function AdminDashboardPage() {
       setTrashedProducts(tData.products ?? []);
       setTrashedCategories(tData.categories ?? []);
       setTrashedOrders(tData.orders ?? []);
+    }
+    if (bannerRes.ok) {
+      const bData = await bannerRes.json();
+      setBanners(bData.banners ?? []);
     }
   }, []);
 
@@ -481,6 +511,71 @@ export default function AdminDashboardPage() {
     await loadAdminData();
   };
 
+  const handleBannerImageUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setBannerErr("");
+    try {
+      const dataUrl = await compressImageToDataUrl(file);
+      setBannerImage(dataUrl);
+      setBannerFileName(file.name);
+    } catch {
+      setBannerErr("Could not read selected banner image.");
+    }
+  };
+
+  const handleCreateBanner = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBannerMsg("");
+    setBannerErr("");
+    if (!bannerImage) {
+      setBannerErr("Please upload a hero banner image.");
+      return;
+    }
+    const res = await fetch("/api/admin/banners", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        prefix: bannerPrefix,
+        headline: bannerHeadline,
+        subHeadline: bannerSubHeadline,
+        cta: bannerCta,
+        link: bannerLink,
+        image: bannerImage,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setBannerErr(data.error || "Failed to add hero banner");
+      return;
+    }
+    setBannerMsg("Hero banner published to storefront!");
+    setBannerHeadline("");
+    setBannerSubHeadline("");
+    setBannerImage("");
+    setBannerFileName("");
+    await loadAdminData();
+  };
+
+  const handleToggleBanner = async (id: string, active: boolean) => {
+    await fetch("/api/admin/banners", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, active: !active }),
+    });
+    await loadAdminData();
+  };
+
+  const handleDeleteBanner = async (id: string) => {
+    if (!confirm("Delete this hero banner?")) return;
+    await fetch(`/api/admin/banners?id=${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+    await loadAdminData();
+  };
+
   const selectTab = (tab: AdminTab) => {
     setActiveTab(tab);
     setSidebarOpen(false);
@@ -682,6 +777,20 @@ export default function AdminDashboardPage() {
                 <span>Categories</span>
               </span>
               <span className={styles.navCount}>{categories.length}</span>
+            </button>
+
+            <button
+              type="button"
+              className={`${styles.navBtn} ${
+                activeTab === "banners" ? styles.navBtnActive : ""
+              }`}
+              onClick={() => selectTab("banners")}
+            >
+              <span className={styles.navBtnLeft}>
+                <ImageIcon size={16} />
+                <span>Hero Banners</span>
+              </span>
+              <span className={styles.navCount}>{banners.length}</span>
             </button>
 
             <div className={styles.sidebarSectionLabel}>System</div>
@@ -1301,6 +1410,199 @@ export default function AdminDashboardPage() {
                             </tr>
                           );
                         })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </>
+            )}
+
+            {activeTab === "banners" && (
+              <>
+                <div className={styles.pageHeader}>
+                  <h1 className={styles.pageTitle}>Storefront Hero Banners</h1>
+                </div>
+
+                {/* Add Hero Banner Form */}
+                <div className={styles.wpCard}>
+                  <div className={styles.wpCardHeader}>
+                    <h2 className={styles.wpCardTitle}>Add New Hero Banner</h2>
+                  </div>
+                  <form onSubmit={handleCreateBanner}>
+                    <div className={styles.formGrid}>
+                      <div className={styles.field}>
+                        <label className={styles.label}>Prefix *</label>
+                        <input
+                          type="text"
+                          required
+                          value={bannerPrefix}
+                          onChange={(e) => setBannerPrefix(e.target.value)}
+                          placeholder="UP TO"
+                          className={styles.input}
+                        />
+                      </div>
+
+                      <div className={styles.field}>
+                        <label className={styles.label}>Headline *</label>
+                        <input
+                          type="text"
+                          required
+                          value={bannerHeadline}
+                          onChange={(e) => setBannerHeadline(e.target.value)}
+                          placeholder="e.g. 40% or EID"
+                          className={styles.input}
+                        />
+                      </div>
+
+                      <div className={styles.field}>
+                        <label className={styles.label}>Sub-Headline *</label>
+                        <input
+                          type="text"
+                          required
+                          value={bannerSubHeadline}
+                          onChange={(e) => setBannerSubHeadline(e.target.value)}
+                          placeholder="e.g. DISCOUNT or COLLECTION"
+                          className={styles.input}
+                        />
+                      </div>
+
+                      <div className={styles.field}>
+                        <label className={styles.label}>CTA Text *</label>
+                        <input
+                          type="text"
+                          required
+                          value={bannerCta}
+                          onChange={(e) => setBannerCta(e.target.value)}
+                          placeholder="Grab Yours Now"
+                          className={styles.input}
+                        />
+                      </div>
+
+                      <div className={styles.field}>
+                        <label className={styles.label}>Target Link *</label>
+                        <select
+                          value={bannerLink}
+                          onChange={(e) => setBannerLink(e.target.value)}
+                          className={styles.select}
+                        >
+                          <option value="/sale">Sale (/sale)</option>
+                          <option value="/new-arrival">New Arrival (/new-arrival)</option>
+                          <option value="/women">Women (/women)</option>
+                          <option value="/men">Men (/men)</option>
+                          <option value="/kids">Kids (/kids)</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className={styles.field} style={{ marginTop: 14 }}>
+                      <label className={styles.label}>Banner Image Upload *</label>
+                      <div className={styles.uploadRow}>
+                        <label className={styles.uploadLabel}>
+                          <Upload size={16} />
+                          <span>
+                            {bannerFileName
+                              ? `Uploaded: ${bannerFileName}`
+                              : "Upload Banner Photo (JPG/PNG/WebP)"}
+                          </span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={handleBannerImageUpload}
+                            style={{ display: "none" }}
+                          />
+                        </label>
+                        {bannerImage && (
+                          <img
+                            src={bannerImage}
+                            alt="Banner preview"
+                            className={styles.uploadPreview}
+                            style={{ width: 120, height: 68 }}
+                          />
+                        )}
+                      </div>
+                    </div>
+
+                    <div style={{ marginTop: 16 }}>
+                      <button type="submit" className={styles.primaryBtn}>
+                        Publish Hero Banner
+                      </button>
+                    </div>
+
+                    {bannerMsg && <p className={styles.msgSuccess}>{bannerMsg}</p>}
+                    {bannerErr && <p className={styles.msgError}>{bannerErr}</p>}
+                  </form>
+                </div>
+
+                {/* Existing Banners Table */}
+                <div className={styles.wpCard}>
+                  <div className={styles.wpCardHeader}>
+                    <h2 className={styles.wpCardTitle}>
+                      All Hero Banners ({banners.length})
+                    </h2>
+                  </div>
+                  <div className={styles.tableWrap}>
+                    <table className={styles.table}>
+                      <thead>
+                        <tr>
+                          <th>Image</th>
+                          <th>Text</th>
+                          <th>CTA &amp; Link</th>
+                          <th>Status</th>
+                          <th>Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {banners.map((b) => (
+                          <tr key={b.id}>
+                            <td>
+                              <img
+                                src={b.image}
+                                alt={b.headline}
+                                className={styles.thumb}
+                                style={{ width: 84, height: 48 }}
+                              />
+                            </td>
+                            <td>
+                              <span style={{ fontSize: 11, color: "#646970" }}>
+                                {b.prefix}
+                              </span>
+                              <br />
+                              <strong>
+                                {b.headline} {b.subHeadline}
+                              </strong>
+                            </td>
+                            <td>
+                              {b.cta}
+                              <br />
+                              <span style={{ fontSize: 11.5, color: "#646970" }}>
+                                {b.link}
+                              </span>
+                            </td>
+                            <td>
+                              <button
+                                type="button"
+                                className={`${styles.statusBadge} ${
+                                  b.active
+                                    ? styles.statusDelivered
+                                    : styles.statusCancelled
+                                }`}
+                                onClick={() => handleToggleBanner(b.id, b.active)}
+                                style={{ cursor: "pointer" }}
+                              >
+                                {b.active ? "Active" : "Hidden"}
+                              </button>
+                            </td>
+                            <td>
+                              <button
+                                type="button"
+                                className={styles.deleteBtn}
+                                onClick={() => handleDeleteBanner(b.id)}
+                              >
+                                Delete
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
                       </tbody>
                     </table>
                   </div>
