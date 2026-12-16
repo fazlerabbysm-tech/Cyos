@@ -5,14 +5,14 @@ import { CATALOG_PRODUCTS } from "../src/data/catalog";
 const prisma = new PrismaClient();
 
 function parseBdtPrice(priceStr: string): number {
-  const digits = priceStr.replace(/[^\d]/g, "");
-  return parseInt(digits, 10) || 1000;
+  const cleaned = priceStr.replace(/[^\d.]/g, "");
+  return Math.round(parseFloat(cleaned)) || 1000;
 }
 
 async function main() {
   console.log("Seeding CYOS database...");
 
-  // 1. Seed demo customer
+  // 1. Seed demo customer & admin user
   const passwordHash = await bcrypt.hash("cyos1234", 10);
   const demoUser = await prisma.user.upsert({
     where: { phone: "8801760048857" },
@@ -26,6 +26,22 @@ async function main() {
       district: "Dhaka",
       address: "Priyo Prangon, Paribagh, Dhaka",
       role: "customer",
+    },
+  });
+
+  const adminPasswordHash = await bcrypt.hash("admin1234", 10);
+  await prisma.user.upsert({
+    where: { phone: "8801700563958" },
+    update: { role: "admin", passwordHash: adminPasswordHash },
+    create: {
+      name: "CYOS Admin",
+      phone: "8801700563958",
+      email: "admin@cyosbd.com",
+      passwordHash: adminPasswordHash,
+      country: "Bangladesh",
+      district: "Dhaka",
+      address: "Priyo Prangon, Paribagh, Dhaka",
+      role: "admin",
     },
   });
 

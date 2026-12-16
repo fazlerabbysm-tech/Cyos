@@ -1,15 +1,63 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { CATALOG_PRODUCTS } from "@/data/catalog";
 import styles from "./sale.module.css";
 
-const SALE_GRID_ITEMS = [
-  ...CATALOG_PRODUCTS.filter((p) => p.collection === "sale"),
-  ...CATALOG_PRODUCTS.filter((p) => p.collection === "sale").slice(0, 5),
-];
+interface SaleItem {
+  slug: string;
+  title: string;
+  price: string;
+  sizeLabel: string;
+  image: string;
+}
+
+const FALLBACK_SALE: SaleItem[] = CATALOG_PRODUCTS.filter(
+  (p) => p.collection === "sale"
+).map((p) => ({
+  slug: p.slug,
+  title: p.title,
+  price: p.price,
+  sizeLabel: p.sizeLabel ?? "Size : S-M-L-XL",
+  image: p.image,
+}));
 
 export default function SalePage() {
+  const [items, setItems] = useState<SaleItem[]>(FALLBACK_SALE);
+
+  useEffect(() => {
+    fetch("/api/products?collection=sale")
+      .then((r) => r.json())
+      .then((data) => {
+        if (Array.isArray(data.products) && data.products.length > 0) {
+          setItems(
+            data.products.map(
+              (p: {
+                slug: string;
+                title: string;
+                priceBdt: number;
+                salePriceBdt: number | null;
+                image: string;
+                variants?: { size: string }[];
+              }) => ({
+                slug: p.slug,
+                title: p.title,
+                price: `৳ ${(p.salePriceBdt ?? p.priceBdt).toLocaleString()}`,
+                sizeLabel: p.variants?.length
+                  ? `Size : ${p.variants.map((v) => v.size).join("-")}`
+                  : "Size : S-M-L-XL",
+                image: p.image,
+              })
+            )
+          );
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   return (
     <>
       <Header />
@@ -40,7 +88,7 @@ export default function SalePage() {
 
         <section className={styles.gridSection} aria-label="Sale Products">
           <div className={styles.grid}>
-            {SALE_GRID_ITEMS.map((item, idx) => (
+            {items.map((item, idx) => (
               <article key={`${item.slug}-${idx}`} className={styles.card}>
                 <Link href={`/product/${item.slug}`} className={styles.imgWrap}>
                   <img
@@ -51,7 +99,7 @@ export default function SalePage() {
                 </Link>
                 <h2 className={styles.cardTitle}>{item.title}</h2>
                 <p className={styles.cardMeta}>
-                  {item.price} / {item.sizeLabel ?? "Size : S-M-L-XL"}
+                  {item.price} / {item.sizeLabel}
                 </p>
                 <Link href={`/product/${item.slug}`} className={styles.shopBtn}>
                   SHOP NOW

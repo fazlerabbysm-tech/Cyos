@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Heart } from "lucide-react";
 import { Header } from "./Header";
@@ -24,12 +24,58 @@ export function CollectionPage({
   bannerImage,
   heading,
   breadcrumb,
-  products,
+  products: initialProducts,
   categories,
 }: CollectionPageProps) {
+  const [products, setProducts] = useState<CatalogProduct[]>(initialProducts);
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [sortBy, setSortBy] = useState("featured");
   const [wishlist, setWishlist] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const q = params.get("q");
+    const url = q
+      ? `/api/products?q=${encodeURIComponent(q)}`
+      : `/api/products`;
+
+    fetch(url)
+      .then((r) => r.json())
+      .then((data) => {
+        if (Array.isArray(data.products) && data.products.length > 0) {
+          setProducts(
+            data.products.map(
+              (p: {
+                slug: string;
+                title: string;
+                priceBdt: number;
+                salePriceBdt: number | null;
+                sku: string;
+                color: string;
+                category: string;
+                collection: CatalogProduct["collection"];
+                image: string;
+                gallery: string[];
+                description: string;
+              }) => ({
+                slug: p.slug,
+                title: p.title,
+                price: `৳ ${(p.salePriceBdt ?? p.priceBdt).toLocaleString()}`,
+                sku: p.sku,
+                color: p.color,
+                category: p.category,
+                collection: p.collection,
+                image: p.image,
+                gallery: p.gallery,
+                sizes: ["S", "M", "L", "XL"],
+                description: p.description,
+              })
+            )
+          );
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const bannerClass =
     variant === "women"
@@ -130,9 +176,14 @@ export function CollectionPage({
                       className={`${styles.heartBtn} ${
                         wished ? styles.heartActive : ""
                       }`}
-                      onClick={() =>
-                        setWishlist((prev) => ({ ...prev, [key]: !prev[key] }))
-                      }
+                      onClick={() => {
+                        setWishlist((prev) => ({ ...prev, [key]: !prev[key] }));
+                        fetch("/api/wishlist", {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({ slug: item.slug }),
+                        }).catch(() => {});
+                      }}
                     >
                       <Heart size={16} fill={wished ? "currentColor" : "none"} />
                     </button>

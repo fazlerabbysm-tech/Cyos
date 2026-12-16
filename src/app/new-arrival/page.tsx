@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Heart } from "lucide-react";
 import { Header } from "@/components/Header";
@@ -8,16 +8,59 @@ import { Footer } from "@/components/Footer";
 import { CATALOG_PRODUCTS } from "@/data/catalog";
 import styles from "./new-arrival.module.css";
 
-const NEW_ARRIVAL_ITEMS = [
-  ...CATALOG_PRODUCTS.filter((p) => p.collection === "new-arrival"),
-  ...CATALOG_PRODUCTS.slice(0, 4),
-];
+interface DisplayItem {
+  slug: string;
+  title: string;
+  price: string;
+  image: string;
+}
+
+const FALLBACK_ITEMS: DisplayItem[] = CATALOG_PRODUCTS.filter(
+  (p) => p.collection === "new-arrival"
+).map((p) => ({
+  slug: p.slug,
+  title: p.title,
+  price: p.price,
+  image: p.image,
+}));
 
 export default function NewArrivalPage() {
+  const [items, setItems] = useState<DisplayItem[]>(FALLBACK_ITEMS);
   const [wishlist, setWishlist] = useState<Record<string, boolean>>({});
 
-  const toggleWishlist = (slug: string) => {
-    setWishlist((prev) => ({ ...prev, [slug]: !prev[slug] }));
+  useEffect(() => {
+    fetch("/api/products?collection=new-arrival")
+      .then((r) => r.json())
+      .then((data) => {
+        if (Array.isArray(data.products) && data.products.length > 0) {
+          setItems(
+            data.products.map(
+              (p: {
+                slug: string;
+                title: string;
+                priceBdt: number;
+                salePriceBdt: number | null;
+                image: string;
+              }) => ({
+                slug: p.slug,
+                title: p.title,
+                price: `৳ ${(p.salePriceBdt ?? p.priceBdt).toLocaleString()}`,
+                image: p.image,
+              })
+            )
+          );
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const toggleWishlist = async (slug: string, key: string) => {
+    setWishlist((prev) => ({ ...prev, [key]: !prev[key] }));
+    await fetch("/api/wishlist", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ slug }),
+    }).catch(() => {});
   };
 
   return (
@@ -41,7 +84,7 @@ export default function NewArrivalPage() {
 
         <section className={styles.gridSection} aria-label="New Arrival Products">
           <div className={styles.grid}>
-            {NEW_ARRIVAL_ITEMS.map((item, idx) => {
+            {items.map((item, idx) => {
               const key = `${item.slug}-${idx}`;
               const wished = !!wishlist[key];
               return (
@@ -61,7 +104,7 @@ export default function NewArrivalPage() {
                       type="button"
                       aria-label={`Save ${item.title} to wishlist`}
                       className={`${styles.heartBtn} ${wished ? styles.heartActive : ""}`}
-                      onClick={() => toggleWishlist(key)}
+                      onClick={() => toggleWishlist(item.slug, key)}
                     >
                       <Heart size={16} fill={wished ? "currentColor" : "none"} />
                     </button>

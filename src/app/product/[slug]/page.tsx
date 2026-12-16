@@ -1,4 +1,6 @@
-import { CATALOG_PRODUCTS, getProductBySlug } from "@/data/catalog";
+import { Suspense } from "react";
+import { prisma } from "@/lib/prisma";
+import { CATALOG_PRODUCTS, getProductBySlug, CatalogProduct } from "@/data/catalog";
 import { ProductDetailClient } from "./ProductDetailClient";
 
 export function generateStaticParams() {
@@ -7,12 +9,49 @@ export function generateStaticParams() {
   }));
 }
 
-export default async function ProductDetailPage({
+async function ProductLoader({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+
+  const dbProduct = await prisma.product.findUnique({
+    where: { slug },
+    include: { variants: true },
+  });
+
+  let product: CatalogProduct;
+
+  if (dbProduct) {
+    product = {
+      slug: dbProduct.slug,
+      title: dbProduct.title,
+      price: `৳ ${(dbProduct.salePriceBdt ?? dbProduct.priceBdt).toLocaleString()}`,
+      priceNote: "(Incl. VAT)",
+      sku: dbProduct.sku,
+      color: dbProduct.color,
+      category: dbProduct.category,
+      collection: dbProduct.collection as CatalogProduct["collection"],
+      image: dbProduct.image,
+      gallery: dbProduct.gallery.length > 0 ? dbProduct.gallery : [dbProduct.image],
+      sizes:
+        dbProduct.variants.length > 0
+          ? dbProduct.variants.map((v) => v.size)
+          : ["S", "M", "L", "XL"],
+      description: dbProduct.description,
+    };
+  } else {
+    product = getProductBySlug(slug);
+  }
+
+  return <ProductDetailClient product={product} />;
+}
+
+export default function ProductDetailPage({
   params,
 }: {
   params: Promise<{ slug: string }>;
 }) {
-  const { slug } = await params;
-  const product = getProductBySlug(slug);
-  return <ProductDetailClient product={product} />;
+  return (
+    <Suspense fallback={<div style={{ padding: 48, textAlign: "center" }}>Loading product...</div>}>
+      <ProductLoader params={params} />
+    </Suspense>
+  );
 }
