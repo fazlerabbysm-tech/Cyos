@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { ensureSeeded } from "@/lib/autoSeed";
 
 export async function GET(req: NextRequest) {
   try {
+    await ensureSeeded();
     const { searchParams } = new URL(req.url);
     const collection = searchParams.get("collection");
     const category = searchParams.get("category");

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { ensureSeeded } from "@/lib/autoSeed";
 import { AUTH_COOKIE, signSessionToken } from "@/lib/auth";
 
 const LoginSchema = z.object({
@@ -11,6 +12,7 @@ const LoginSchema = z.object({
 
 export async function POST(req: NextRequest) {
   try {
+    await ensureSeeded();
     const body = await req.json();
     const parsed = LoginSchema.safeParse(body);
     if (!parsed.success) {

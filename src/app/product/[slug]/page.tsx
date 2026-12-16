@@ -12,10 +12,15 @@ export function generateStaticParams() {
 async function ProductLoader({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
 
-  const dbProduct = await prisma.product.findUnique({
-    where: { slug },
-    include: { variants: true },
-  });
+  let dbProduct = null;
+  try {
+    dbProduct = await prisma.product.findUnique({
+      where: { slug },
+      include: { variants: true },
+    });
+  } catch {
+    dbProduct = null;
+  }
 
   let product: CatalogProduct;
 
