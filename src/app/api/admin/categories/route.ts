@@ -45,6 +45,7 @@ export async function GET() {
   }
 
   let categories = await prisma.category.findMany({
+    where: { deletedAt: null },
     orderBy: [{ parentId: "asc" }, { name: "asc" }],
     include: {
       parent: { select: { id: true, name: true } },
@@ -53,7 +54,8 @@ export async function GET() {
   });
 
   const hasHierarchy = categories.some((c) => c.parentId !== null);
-  if (categories.length === 0 || !hasHierarchy) {
+  const totalCount = await prisma.category.count();
+  if (totalCount === 0 || !hasHierarchy) {
     for (const group of DEFAULT_HIERARCHY) {
       const parentCat = await prisma.category.upsert({
         where: { name: group.parent },
@@ -76,6 +78,7 @@ export async function GET() {
     }
 
     categories = await prisma.category.findMany({
+      where: { deletedAt: null },
       orderBy: [{ parentId: "asc" }, { name: "asc" }],
       include: {
         parent: { select: { id: true, name: true } },
@@ -150,6 +153,9 @@ export async function DELETE(req: NextRequest) {
     return NextResponse.json({ error: "Category id required" }, { status: 400 });
   }
 
-  await prisma.category.delete({ where: { id } });
-  return NextResponse.json({ deleted: true });
+  await prisma.category.update({
+    where: { id },
+    data: { deletedAt: new Date() },
+  });
+  return NextResponse.json({ trashed: true });
 }

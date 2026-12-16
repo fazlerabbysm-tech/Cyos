@@ -8,6 +8,9 @@ import {
   Package,
   PlusCircle,
   FolderTree,
+  Trash2,
+  RotateCcw,
+  Pencil,
   LogOut,
   ExternalLink,
   Menu,
@@ -23,12 +26,15 @@ interface AdminProduct {
   id: string;
   slug: string;
   title: string;
+  description: string;
   priceBdt: number;
   salePriceBdt: number | null;
   sku: string;
+  color: string;
   collection: string;
   category: string;
   image: string;
+  variants?: { id: string; size: string }[];
 }
 
 interface AdminOrder {
@@ -63,7 +69,13 @@ interface AdminCategory {
   parent?: { id: string; name: string } | null;
 }
 
-type AdminTab = "dashboard" | "orders" | "products" | "add-product" | "categories";
+type AdminTab =
+  | "dashboard"
+  | "orders"
+  | "products"
+  | "add-product"
+  | "categories"
+  | "trash";
 
 const ALL_SIZES = ["XS", "S", "M", "L", "XL", "XXL", "XXXL", "FREE"];
 
@@ -122,6 +134,9 @@ export default function AdminDashboardPage() {
   const [activeTab, setActiveTab] = useState<AdminTab>("dashboard");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState<AdminOrder | null>(null);
+  const [editingProduct, setEditingProduct] = useState<AdminProduct | null>(
+    null
+  );
 
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
@@ -130,6 +145,11 @@ export default function AdminDashboardPage() {
   const [products, setProducts] = useState<AdminProduct[]>([]);
   const [orders, setOrders] = useState<AdminOrder[]>([]);
   const [categories, setCategories] = useState<AdminCategory[]>([]);
+  const [trashedProducts, setTrashedProducts] = useState<AdminProduct[]>([]);
+  const [trashedCategories, setTrashedCategories] = useState<AdminCategory[]>(
+    []
+  );
+  const [trashedOrders, setTrashedOrders] = useState<AdminOrder[]>([]);
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
 
   // New Category Form State
@@ -155,13 +175,29 @@ export default function AdminDashboardPage() {
   const [productMsg, setProductMsg] = useState("");
   const [productErr, setProductErr] = useState("");
 
+  // Edit Product Form State
+  const [editTitle, setEditTitle] = useState("");
+  const [editPriceBdt, setEditPriceBdt] = useState("");
+  const [editSalePriceBdt, setEditSalePriceBdt] = useState("");
+  const [editSku, setEditSku] = useState("");
+  const [editColor, setEditColor] = useState("");
+  const [editCategory, setEditCategory] = useState("");
+  const [editCollection, setEditCollection] = useState<
+    "new-arrival" | "sale" | "women" | "men" | "kids"
+  >("new-arrival");
+  const [editImage, setEditImage] = useState("");
+  const [editDescription, setEditDescription] = useState("");
+  const [editSizes, setEditSizes] = useState<string[]>([]);
+  const [editErr, setEditErr] = useState("");
+
   const isAdmin = user?.role === "admin";
 
   const loadAdminData = useCallback(async () => {
-    const [prodRes, ordRes, catRes] = await Promise.all([
+    const [prodRes, ordRes, catRes, trashRes] = await Promise.all([
       fetch("/api/admin/products"),
       fetch("/api/admin/orders"),
       fetch("/api/admin/categories"),
+      fetch("/api/admin/trash"),
     ]);
     if (prodRes.ok) {
       const pData = await prodRes.json();
@@ -182,6 +218,12 @@ export default function AdminDashboardPage() {
             : loadedCats[0].name
         );
       }
+    }
+    if (trashRes.ok) {
+      const tData = await trashRes.json();
+      setTrashedProducts(tData.products ?? []);
+      setTrashedCategories(tData.categories ?? []);
+      setTrashedOrders(tData.orders ?? []);
     }
   }, []);
 
@@ -222,6 +264,12 @@ export default function AdminDashboardPage() {
     );
   };
 
+  const toggleEditSize = (s: string) => {
+    setEditSizes((prev) =>
+      prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]
+    );
+  };
+
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -233,6 +281,79 @@ export default function AdminDashboardPage() {
     } catch {
       setProductErr("Could not read selected image file.");
     }
+  };
+
+  const handleEditImageUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setEditErr("");
+    try {
+      const dataUrl = await compressImageToDataUrl(file);
+      setEditImage(dataUrl);
+    } catch {
+      setEditErr("Could not read selected image file.");
+    }
+  };
+
+  const openEditModal = (p: AdminProduct) => {
+    setEditingProduct(p);
+    setEditTitle(p.title);
+    setEditPriceBdt(String(p.priceBdt));
+    setEditSalePriceBdt(p.salePriceBdt ? String(p.salePriceBdt) : "");
+    setEditSku(p.sku);
+    setEditColor(p.color);
+    setEditCategory(p.category);
+    setEditCollection(
+      p.collection as "new-arrival" | "sale" | "women" | "men" | "kids"
+    );
+    setEditImage(p.image);
+    setEditDescription(p.description || "");
+    setEditSizes(
+      p.variants && p.variants.length > 0
+        ? p.variants.map((v) => v.size)
+        : ["S", "M", "L", "XL"]
+    );
+    setEditErr("");
+  };
+
+  const handleUpdateProduct = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingProduct) return;
+    setEditErr("");
+
+    if (editSizes.length === 0) {
+      setEditErr("Select at least one size.");
+      return;
+    }
+
+    const res = await fetch("/api/admin/products", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        id: editingProduct.id,
+        title: editTitle,
+        priceBdt: Number(editPriceBdt),
+        salePriceBdt: editSalePriceBdt ? Number(editSalePriceBdt) : null,
+        sku: editSku,
+        color: editColor,
+        category: editCategory,
+        collection: editCollection,
+        image: editImage,
+        description: editDescription,
+        sizes: editSizes,
+      }),
+    });
+
+    const data = await res.json();
+    if (!res.ok) {
+      setEditErr(data.error || "Failed to update product");
+      return;
+    }
+
+    setEditingProduct(null);
+    await loadAdminData();
   };
 
   const handleCreateProduct = async (e: React.FormEvent) => {
@@ -284,10 +405,43 @@ export default function AdminDashboardPage() {
     await loadAdminData();
   };
 
-  const handleDeleteProduct = async (id: string) => {
-    if (!confirm("Delete this product?")) return;
+  const handleTrashProduct = async (id: string) => {
     await fetch(`/api/admin/products?id=${encodeURIComponent(id)}`, {
       method: "DELETE",
+    });
+    await loadAdminData();
+  };
+
+  const handleTrashOrder = async (id: string) => {
+    await fetch(`/api/admin/orders?id=${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+    if (selectedOrder?.id === id) setSelectedOrder(null);
+    await loadAdminData();
+  };
+
+  const handleTrashCategory = async (id: string) => {
+    await fetch(`/api/admin/categories?id=${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+    await loadAdminData();
+  };
+
+  const handleTrashAction = async (
+    type: "product" | "category" | "order",
+    id: string,
+    action: "restore" | "permanent"
+  ) => {
+    if (
+      action === "permanent" &&
+      !confirm("Permanently remove this item? This cannot be undone.")
+    ) {
+      return;
+    }
+    await fetch("/api/admin/trash", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ type, id, action }),
     });
     await loadAdminData();
   };
@@ -327,14 +481,6 @@ export default function AdminDashboardPage() {
     await loadAdminData();
   };
 
-  const handleDeleteCategory = async (id: string) => {
-    if (!confirm("Delete this category (and any sub-categories)?")) return;
-    await fetch(`/api/admin/categories?id=${encodeURIComponent(id)}`, {
-      method: "DELETE",
-    });
-    await loadAdminData();
-  };
-
   const selectTab = (tab: AdminTab) => {
     setActiveTab(tab);
     setSidebarOpen(false);
@@ -353,6 +499,8 @@ export default function AdminDashboardPage() {
   orderedCategories.push(...orphans);
 
   const totalRevenue = orders.reduce((sum, o) => sum + o.totalBdt, 0);
+  const totalTrashCount =
+    trashedProducts.length + trashedCategories.length + trashedOrders.length;
   const filteredProducts =
     categoryFilter === "all"
       ? products
@@ -360,7 +508,7 @@ export default function AdminDashboardPage() {
 
   return (
     <div className={styles.adminShell}>
-      {/* Minimal Admin Header (Only Logo + User Actions) */}
+      {/* Minimal Admin Header */}
       <header className={styles.adminTopBar}>
         <div className={styles.topBarLeft}>
           {isAdmin && (
@@ -535,6 +683,22 @@ export default function AdminDashboardPage() {
               </span>
               <span className={styles.navCount}>{categories.length}</span>
             </button>
+
+            <div className={styles.sidebarSectionLabel}>System</div>
+
+            <button
+              type="button"
+              className={`${styles.navBtn} ${
+                activeTab === "trash" ? styles.navBtnActive : ""
+              }`}
+              onClick={() => selectTab("trash")}
+            >
+              <span className={styles.navBtnLeft}>
+                <Trash2 size={16} />
+                <span>Trash</span>
+              </span>
+              <span className={styles.navCount}>{totalTrashCount}</span>
+            </button>
           </aside>
 
           {/* Main Workspace */}
@@ -652,7 +816,7 @@ export default function AdminDashboardPage() {
                           <th>Total</th>
                           <th>Payment</th>
                           <th>Status</th>
-                          <th>View</th>
+                          <th>Actions</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -698,14 +862,23 @@ export default function AdminDashboardPage() {
                               </select>
                             </td>
                             <td>
-                              <button
-                                type="button"
-                                className={styles.viewBtn}
-                                onClick={() => setSelectedOrder(ord)}
-                              >
-                                <Eye size={13} />
-                                <span>View</span>
-                              </button>
+                              <div className={styles.actionGroup}>
+                                <button
+                                  type="button"
+                                  className={styles.viewBtn}
+                                  onClick={() => setSelectedOrder(ord)}
+                                >
+                                  <Eye size={13} />
+                                  <span>View</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  className={styles.deleteBtn}
+                                  onClick={() => handleTrashOrder(ord.id)}
+                                >
+                                  Trash
+                                </button>
+                              </div>
                             </td>
                           </tr>
                         ))}
@@ -759,7 +932,7 @@ export default function AdminDashboardPage() {
                           <th>Category</th>
                           <th>Collection</th>
                           <th>Price</th>
-                          <th>Action</th>
+                          <th>Actions</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -788,13 +961,23 @@ export default function AdminDashboardPage() {
                             <td>{p.collection}</td>
                             <td>৳ {p.priceBdt.toLocaleString()}</td>
                             <td>
-                              <button
-                                type="button"
-                                className={styles.deleteBtn}
-                                onClick={() => handleDeleteProduct(p.id)}
-                              >
-                                Delete
-                              </button>
+                              <div className={styles.actionGroup}>
+                                <button
+                                  type="button"
+                                  className={styles.viewBtn}
+                                  onClick={() => openEditModal(p)}
+                                >
+                                  <Pencil size={12} />
+                                  <span>Edit</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  className={styles.deleteBtn}
+                                  onClick={() => handleTrashProduct(p.id)}
+                                >
+                                  Trash
+                                </button>
+                              </div>
                             </td>
                           </tr>
                         ))}
@@ -1018,7 +1201,10 @@ export default function AdminDashboardPage() {
                       alignItems: "flex-end",
                     }}
                   >
-                    <div className={styles.field} style={{ flex: 1, minWidth: 200 }}>
+                    <div
+                      className={styles.field}
+                      style={{ flex: 1, minWidth: 200 }}
+                    >
                       <label className={styles.label}>Category Name *</label>
                       <input
                         type="text"
@@ -1030,14 +1216,19 @@ export default function AdminDashboardPage() {
                       />
                     </div>
 
-                    <div className={styles.field} style={{ flex: 1, minWidth: 200 }}>
+                    <div
+                      className={styles.field}
+                      style={{ flex: 1, minWidth: 200 }}
+                    >
                       <label className={styles.label}>Parent Category</label>
                       <select
                         value={newCatParentId}
                         onChange={(e) => setNewCatParentId(e.target.value)}
                         className={styles.select}
                       >
-                        <option value="">None (Top-Level Parent Category)</option>
+                        <option value="">
+                          None (Top-Level Parent Category)
+                        </option>
                         {parentCategories.map((p) => (
                           <option key={p.id} value={p.id}>
                             {p.name}
@@ -1102,9 +1293,9 @@ export default function AdminDashboardPage() {
                                 <button
                                   type="button"
                                   className={styles.deleteBtn}
-                                  onClick={() => handleDeleteCategory(cat.id)}
+                                  onClick={() => handleTrashCategory(cat.id)}
                                 >
-                                  Delete
+                                  Trash
                                 </button>
                               </td>
                             </tr>
@@ -1116,7 +1307,407 @@ export default function AdminDashboardPage() {
                 </div>
               </>
             )}
+
+            {activeTab === "trash" && (
+              <>
+                <div className={styles.pageHeader}>
+                  <h1 className={styles.pageTitle}>
+                    Trash ({totalTrashCount})
+                  </h1>
+                </div>
+
+                {/* Trashed Products */}
+                <div className={styles.wpCard}>
+                  <div className={styles.wpCardHeader}>
+                    <h2 className={styles.wpCardTitle}>
+                      Trashed Products ({trashedProducts.length})
+                    </h2>
+                  </div>
+                  {trashedProducts.length === 0 ? (
+                    <p style={{ fontSize: 13, color: "#646970" }}>
+                      No trashed products.
+                    </p>
+                  ) : (
+                    <div className={styles.tableWrap}>
+                      <table className={styles.table}>
+                        <thead>
+                          <tr>
+                            <th>Title</th>
+                            <th>SKU</th>
+                            <th>Price</th>
+                            <th>Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {trashedProducts.map((p) => (
+                            <tr key={p.id}>
+                              <td>{p.title}</td>
+                              <td>{p.sku}</td>
+                              <td>৳ {p.priceBdt.toLocaleString()}</td>
+                              <td>
+                                <div className={styles.actionGroup}>
+                                  <button
+                                    type="button"
+                                    className={styles.restoreBtn}
+                                    onClick={() =>
+                                      handleTrashAction("product", p.id, "restore")
+                                    }
+                                  >
+                                    <RotateCcw size={12} />
+                                    <span>Recover</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className={styles.deleteBtn}
+                                    onClick={() =>
+                                      handleTrashAction(
+                                        "product",
+                                        p.id,
+                                        "permanent"
+                                      )
+                                    }
+                                  >
+                                    Delete Permanently
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+
+                {/* Trashed Categories */}
+                <div className={styles.wpCard}>
+                  <div className={styles.wpCardHeader}>
+                    <h2 className={styles.wpCardTitle}>
+                      Trashed Categories ({trashedCategories.length})
+                    </h2>
+                  </div>
+                  {trashedCategories.length === 0 ? (
+                    <p style={{ fontSize: 13, color: "#646970" }}>
+                      No trashed categories.
+                    </p>
+                  ) : (
+                    <div className={styles.tableWrap}>
+                      <table className={styles.table}>
+                        <thead>
+                          <tr>
+                            <th>Name</th>
+                            <th>Slug</th>
+                            <th>Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {trashedCategories.map((c) => (
+                            <tr key={c.id}>
+                              <td>{c.name}</td>
+                              <td>{c.slug}</td>
+                              <td>
+                                <div className={styles.actionGroup}>
+                                  <button
+                                    type="button"
+                                    className={styles.restoreBtn}
+                                    onClick={() =>
+                                      handleTrashAction(
+                                        "category",
+                                        c.id,
+                                        "restore"
+                                      )
+                                    }
+                                  >
+                                    <RotateCcw size={12} />
+                                    <span>Recover</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className={styles.deleteBtn}
+                                    onClick={() =>
+                                      handleTrashAction(
+                                        "category",
+                                        c.id,
+                                        "permanent"
+                                      )
+                                    }
+                                  >
+                                    Delete Permanently
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+
+                {/* Trashed Orders */}
+                <div className={styles.wpCard}>
+                  <div className={styles.wpCardHeader}>
+                    <h2 className={styles.wpCardTitle}>
+                      Trashed Orders ({trashedOrders.length})
+                    </h2>
+                  </div>
+                  {trashedOrders.length === 0 ? (
+                    <p style={{ fontSize: 13, color: "#646970" }}>
+                      No trashed orders.
+                    </p>
+                  ) : (
+                    <div className={styles.tableWrap}>
+                      <table className={styles.table}>
+                        <thead>
+                          <tr>
+                            <th>Order #</th>
+                            <th>Customer</th>
+                            <th>Total</th>
+                            <th>Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {trashedOrders.map((o) => (
+                            <tr key={o.id}>
+                              <td>{o.orderNumber}</td>
+                              <td>
+                                {o.customerName} ({o.customerPhone})
+                              </td>
+                              <td>৳ {o.totalBdt.toLocaleString()}</td>
+                              <td>
+                                <div className={styles.actionGroup}>
+                                  <button
+                                    type="button"
+                                    className={styles.restoreBtn}
+                                    onClick={() =>
+                                      handleTrashAction("order", o.id, "restore")
+                                    }
+                                  >
+                                    <RotateCcw size={12} />
+                                    <span>Recover</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className={styles.deleteBtn}
+                                    onClick={() =>
+                                      handleTrashAction(
+                                        "order",
+                                        o.id,
+                                        "permanent"
+                                      )
+                                    }
+                                  >
+                                    Delete Permanently
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
           </main>
+        </div>
+      )}
+
+      {/* Edit Product Modal */}
+      {editingProduct && (
+        <div
+          className={styles.modalBackdrop}
+          onClick={() => setEditingProduct(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Edit Product"
+        >
+          <div
+            className={styles.modalCard}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className={styles.modalHeader}>
+              <h2 style={{ fontSize: 18, fontWeight: 800 }}>
+                Edit Product: {editingProduct.title}
+              </h2>
+              <button
+                type="button"
+                className={styles.modalCloseBtn}
+                onClick={() => setEditingProduct(null)}
+                aria-label="Close edit product"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <form onSubmit={handleUpdateProduct}>
+              <div className={styles.formGrid}>
+                <div className={styles.field}>
+                  <label className={styles.label}>Product Title *</label>
+                  <input
+                    type="text"
+                    required
+                    value={editTitle}
+                    onChange={(e) => setEditTitle(e.target.value)}
+                    className={styles.input}
+                  />
+                </div>
+
+                <div className={styles.field}>
+                  <label className={styles.label}>SKU *</label>
+                  <input
+                    type="text"
+                    required
+                    value={editSku}
+                    onChange={(e) => setEditSku(e.target.value)}
+                    className={styles.input}
+                  />
+                </div>
+
+                <div className={styles.field}>
+                  <label className={styles.label}>Price (BDT) *</label>
+                  <input
+                    type="number"
+                    required
+                    min={1}
+                    value={editPriceBdt}
+                    onChange={(e) => setEditPriceBdt(e.target.value)}
+                    className={styles.input}
+                  />
+                </div>
+
+                <div className={styles.field}>
+                  <label className={styles.label}>Sale Price (Optional)</label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={editSalePriceBdt}
+                    onChange={(e) => setEditSalePriceBdt(e.target.value)}
+                    className={styles.input}
+                  />
+                </div>
+
+                <div className={styles.field}>
+                  <label className={styles.label}>Collection *</label>
+                  <select
+                    value={editCollection}
+                    onChange={(e) =>
+                      setEditCollection(
+                        e.target.value as
+                          | "new-arrival"
+                          | "sale"
+                          | "women"
+                          | "men"
+                          | "kids"
+                      )
+                    }
+                    className={styles.select}
+                  >
+                    {COLLECTIONS.map((c) => (
+                      <option key={c.key} value={c.key}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className={styles.field}>
+                  <label className={styles.label}>Product Category *</label>
+                  <select
+                    required
+                    value={editCategory}
+                    onChange={(e) => setEditCategory(e.target.value)}
+                    className={styles.select}
+                  >
+                    {orderedCategories.map((cat) => (
+                      <option key={cat.id} value={cat.name}>
+                        {cat.parentId ? `— ${cat.name}` : cat.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className={styles.field}>
+                  <label className={styles.label}>Color *</label>
+                  <input
+                    type="text"
+                    required
+                    value={editColor}
+                    onChange={(e) => setEditColor(e.target.value)}
+                    className={styles.input}
+                  />
+                </div>
+              </div>
+
+              <div className={styles.field} style={{ marginTop: 14 }}>
+                <label className={styles.label}>Replace Product Image</label>
+                <div className={styles.uploadRow}>
+                  <label className={styles.uploadLabel}>
+                    <Upload size={16} />
+                    <span>Upload New Photo</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleEditImageUpload}
+                      style={{ display: "none" }}
+                    />
+                  </label>
+                  {editImage && (
+                    <img
+                      src={editImage}
+                      alt="Edit preview"
+                      className={styles.uploadPreview}
+                    />
+                  )}
+                </div>
+              </div>
+
+              <div className={styles.field} style={{ marginTop: 14 }}>
+                <label className={styles.label}>Available Sizes *</label>
+                <div className={styles.sizeRow}>
+                  {ALL_SIZES.map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      className={`${styles.sizeBtn} ${
+                        editSizes.includes(s) ? styles.sizeBtnActive : ""
+                      }`}
+                      onClick={() => toggleEditSize(s)}
+                    >
+                      {s}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className={styles.field} style={{ marginTop: 14 }}>
+                <label className={styles.label}>Description *</label>
+                <textarea
+                  required
+                  rows={3}
+                  value={editDescription}
+                  onChange={(e) => setEditDescription(e.target.value)}
+                  className={styles.textarea}
+                />
+              </div>
+
+              {editErr && <p className={styles.msgError}>{editErr}</p>}
+
+              <div style={{ marginTop: 16, display: "flex", gap: 10 }}>
+                <button type="submit" className={styles.primaryBtn}>
+                  Save Changes
+                </button>
+                <button
+                  type="button"
+                  className={styles.deleteBtn}
+                  onClick={() => setEditingProduct(null)}
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
 

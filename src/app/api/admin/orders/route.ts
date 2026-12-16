@@ -15,6 +15,7 @@ export async function GET() {
   }
 
   const orders = await prisma.order.findMany({
+    where: { deletedAt: null },
     orderBy: { createdAt: "desc" },
     include: { items: true },
   });
@@ -40,4 +41,24 @@ export async function PATCH(req: NextRequest) {
   });
 
   return NextResponse.json({ order });
+}
+
+export async function DELETE(req: NextRequest) {
+  const session = await getSessionUser();
+  if (!session || session.role !== "admin") {
+    return NextResponse.json({ error: "Admin access required" }, { status: 403 });
+  }
+
+  const { searchParams } = new URL(req.url);
+  const id = searchParams.get("id");
+  if (!id) {
+    return NextResponse.json({ error: "Order id required" }, { status: 400 });
+  }
+
+  await prisma.order.update({
+    where: { id },
+    data: { deletedAt: new Date() },
+  });
+
+  return NextResponse.json({ trashed: true });
 }

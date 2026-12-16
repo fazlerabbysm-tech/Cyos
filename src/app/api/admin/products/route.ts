@@ -3,7 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/auth";
 
-const CreateProductSchema = z.object({
+const ProductPayloadSchema = z.object({
   title: z.string().min(2),
   priceBdt: z.number().int().min(1),
   salePriceBdt: z.number().int().min(1).nullable().optional(),
@@ -16,6 +16,10 @@ const CreateProductSchema = z.object({
   sizes: z.array(z.string().min(1)).min(1),
 });
 
+const UpdateProductSchema = ProductPayloadSchema.extend({
+  id: z.string().min(1),
+});
+
 export async function GET() {
   const session = await getSessionUser();
   if (!session || session.role !== "admin") {
@@ -23,6 +27,7 @@ export async function GET() {
   }
 
   const products = await prisma.product.findMany({
+    where: { deletedAt: null },
     orderBy: { createdAt: "desc" },
     include: { variants: true },
   });
@@ -38,7 +43,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const parsed = CreateProductSchema.safeParse(body);
+    const parsed = ProductPayloadSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
         { error: "Invalid product data", details: parsed.error.flatten() },
@@ -99,6 +104,72 @@ export async function POST(req: NextRequest) {
   }
 }
 
+export async function PATCH(req: NextRequest) {
+  const session = await getSessionUser();
+  if (!session || session.role !== "admin") {
+    return NextResponse.json({ error: "Admin access required" }, { status: 403 });
+  }
+
+  try {
+    const body = await req.json();
+    const parsed = UpdateProductSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: "Invalid product update data", details: parsed.error.flatten() },
+        { status: 400 }
+      );
+    }
+
+    const {
+      id,
+      title,
+      priceBdt,
+      salePriceBdt,
+      sku,
+      color,
+      category,
+      collection,
+      image,
+      description,
+      sizes,
+    } = parsed.data;
+
+    await prisma.productVariant.deleteMany({ where: { productId: id } });
+
+    const product = await prisma.product.update({
+      where: { id },
+      data: {
+        title,
+        description,
+        priceBdt,
+        salePriceBdt: salePriceBdt ?? null,
+        sku,
+        color,
+        category,
+        collection,
+        image,
+        gallery: [image],
+        variants: {
+          create: sizes.map((size) => ({
+            size,
+            sku: `${sku}-${size}`,
+            stock: 20,
+          })),
+        },
+      },
+      include: { variants: true },
+    });
+
+    return NextResponse.json({ product });
+  } catch (err) {
+    console.error("PATCH /api/admin/products error:", err);
+    return NextResponse.json(
+      { error: "Failed to update product" },
+      { status: 500 }
+    );
+  }
+}
+
 export async function DELETE(req: NextRequest) {
   const session = await getSessionUser();
   if (!session || session.role !== "admin") {
@@ -111,6 +182,9 @@ export async function DELETE(req: NextRequest) {
     return NextResponse.json({ error: "Product id required" }, { status: 400 });
   }
 
-  await prisma.product.delete({ where: { id } });
-  return NextResponse.json({ deleted: true });
+  await prisma.product.update({
+    where: { id },
+    data: { deletedAt: new Date() },
+  });
+  return NextResponse.json({ trashed: true });
 }

@@ -12,7 +12,9 @@ export async function GET(req: NextRequest) {
     const sort = searchParams.get("sort");
     const limit = Number(searchParams.get("limit") || 50);
 
-    const where: Record<string, unknown> = {};
+    const where: Record<string, unknown> = {
+      deletedAt: null,
+    };
 
     if (collection) {
       where.collection = collection;
