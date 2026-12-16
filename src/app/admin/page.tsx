@@ -2,8 +2,18 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Header } from "@/components/Header";
-import { Footer } from "@/components/Footer";
+import {
+  LayoutDashboard,
+  ShoppingCart,
+  Package,
+  PlusCircle,
+  FolderTree,
+  LogOut,
+  ExternalLink,
+  Menu,
+  X,
+} from "lucide-react";
+import { CyosLogo } from "@/components/CyosLogo";
 import { useStore } from "@/components/StoreContext";
 import styles from "./admin.module.css";
 
@@ -32,6 +42,8 @@ interface AdminOrder {
   items: { id: string; title: string; size: string; quantity: number }[];
 }
 
+type AdminTab = "dashboard" | "orders" | "products" | "add-product" | "categories";
+
 const IMAGE_PRESETS = [
   { label: "Teal Floral Shrug", url: "/images/new-arrival-shrug.jpg" },
   { label: "Red Floral Shrug", url: "/images/sale-shrug-red.jpg" },
@@ -45,14 +57,26 @@ const IMAGE_PRESETS = [
 
 const ALL_SIZES = ["XS", "S", "M", "L", "XL", "XXL", "XXXL", "FREE"];
 
+const COLLECTIONS = [
+  { key: "new-arrival", label: "New Arrival" },
+  { key: "sale", label: "Sale" },
+  { key: "women", label: "Women" },
+  { key: "men", label: "Men" },
+  { key: "kids", label: "Kids" },
+] as const;
+
 export default function AdminDashboardPage() {
   const { user, refreshUser } = useStore();
+  const [activeTab, setActiveTab] = useState<AdminTab>("dashboard");
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [authError, setAuthError] = useState("");
 
   const [products, setProducts] = useState<AdminProduct[]>([]);
   const [orders, setOrders] = useState<AdminOrder[]>([]);
+  const [categoryFilter, setCategoryFilter] = useState<string>("all");
 
   // Add Product Form State
   const [title, setTitle] = useState("");
@@ -183,379 +207,660 @@ export default function AdminDashboardPage() {
     await loadAdminData();
   };
 
+  const selectTab = (tab: AdminTab) => {
+    setActiveTab(tab);
+    setSidebarOpen(false);
+  };
+
   const totalRevenue = orders.reduce((sum, o) => sum + o.totalBdt, 0);
+  const uniqueCategories = Array.from(new Set(products.map((p) => p.category)));
+  const filteredProducts =
+    categoryFilter === "all"
+      ? products
+      : products.filter((p) => p.collection === categoryFilter);
 
   return (
-    <>
-      <Header />
-      <main className={styles.container}>
-        {!isAdmin ? (
-          <div style={{ maxWidth: 420, margin: "24px auto" }}>
-            <h1 className={styles.heading} style={{ marginBottom: 16 }}>
-              CYOS Admin Login
-            </h1>
-            <form className={styles.card} onSubmit={handleLogin}>
-              <div className={styles.field} style={{ marginBottom: 12 }}>
-                <label className={styles.label}>Admin Phone</label>
-                <input
-                  type="tel"
-                  required
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="8801700563958"
-                  className={styles.input}
-                />
-              </div>
-              <div className={styles.field} style={{ marginBottom: 14 }}>
-                <label className={styles.label}>Password</label>
-                <input
-                  type="password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter admin password"
-                  className={styles.input}
-                />
-              </div>
+    <div className={styles.adminShell}>
+      {/* Minimal Admin Header (Only Logo + User Actions) */}
+      <header className={styles.adminTopBar}>
+        <div className={styles.topBarLeft}>
+          {isAdmin && (
+            <button
+              type="button"
+              className={styles.mobileMenuToggle}
+              aria-label="Toggle admin menu"
+              onClick={() => setSidebarOpen((o) => !o)}
+            >
+              {sidebarOpen ? <X size={20} /> : <Menu size={20} />}
+            </button>
+          )}
+          <CyosLogo variant="dark" size="sm" />
+        </div>
 
-              <button
-                type="submit"
-                className={styles.primaryBtn}
-                style={{ width: "100%" }}
-              >
-                Login as Admin
-              </button>
+        <div className={styles.topBarRight}>
+          <Link href="/" className={styles.visitSiteLink}>
+            <span>View Store</span>
+            <ExternalLink size={13} />
+          </Link>
+          {isAdmin && (
+            <button
+              type="button"
+              className={styles.logoutBtn}
+              onClick={handleLogout}
+            >
+              <LogOut size={13} />
+              <span>Log Out</span>
+            </button>
+          )}
+        </div>
+      </header>
 
-              {authError && <p className={styles.msgError}>{authError}</p>}
+      {!isAdmin ? (
+        <main className={styles.loginContainer}>
+          <form className={styles.loginBox} onSubmit={handleLogin}>
+            <h1 className={styles.loginTitle}>CYOS Admin Login</h1>
 
-              <button
-                type="button"
-                style={{
-                  marginTop: 12,
-                  background: "none",
-                  border: "none",
-                  textDecoration: "underline",
-                  fontSize: 12,
-                  color: "#555",
-                }}
-                onClick={() => {
-                  setPhone("8801700563958");
-                  setPassword("admin1234");
-                }}
-              >
-                Fill Demo Admin Credentials
-              </button>
-            </form>
-          </div>
-        ) : (
-          <>
-            <div className={styles.topBar}>
-              <div>
-                <h1 className={styles.heading}>CYOS Admin Dashboard</h1>
-                <p style={{ fontSize: 12.5, color: "#555" }}>
-                  Signed in as {user.name} ({user.phone})
-                </p>
-              </div>
-              <button
-                type="button"
-                className={styles.logoutBtn}
-                onClick={handleLogout}
-              >
-                Log Out
-              </button>
+            <div className={styles.field} style={{ marginBottom: 14 }}>
+              <label className={styles.label}>Admin Phone</label>
+              <input
+                type="tel"
+                required
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="01700563958"
+                className={styles.input}
+              />
             </div>
 
-            <div className={styles.statsGrid}>
-              <div className={styles.statCard}>
-                <p className={styles.statLabel}>Total Products</p>
-                <p className={styles.statValue}>{products.length}</p>
-              </div>
-              <div className={styles.statCard}>
-                <p className={styles.statLabel}>Total Orders</p>
-                <p className={styles.statValue}>{orders.length}</p>
-              </div>
-              <div className={styles.statCard}>
-                <p className={styles.statLabel}>Total Order Value</p>
-                <p className={styles.statValue}>
-                  ৳ {totalRevenue.toLocaleString()}
-                </p>
-              </div>
+            <div className={styles.field} style={{ marginBottom: 16 }}>
+              <label className={styles.label}>Password</label>
+              <input
+                type="password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Enter admin password"
+                className={styles.input}
+              />
             </div>
 
-            {/* Add New Product */}
-            <section className={styles.card}>
-              <h2 className={styles.cardTitle}>Add New Product</h2>
-              <form onSubmit={handleCreateProduct}>
-                <div className={styles.formGrid}>
-                  <div className={styles.field}>
-                    <label className={styles.label}>Product Title *</label>
-                    <input
-                      type="text"
-                      required
-                      value={title}
-                      onChange={(e) => setTitle(e.target.value)}
-                      placeholder="e.g. Emerald Embroidered Kameez"
-                      className={styles.input}
-                    />
-                  </div>
+            <button
+              type="submit"
+              className={styles.primaryBtn}
+              style={{ width: "100%", justifyContent: "center" }}
+            >
+              Log In
+            </button>
 
-                  <div className={styles.field}>
-                    <label className={styles.label}>SKU *</label>
-                    <input
-                      type="text"
-                      required
-                      value={sku}
-                      onChange={(e) => setSku(e.target.value)}
-                      placeholder="e.g. CYOS-KM-901"
-                      className={styles.input}
-                    />
-                  </div>
+            {authError && <p className={styles.msgError}>{authError}</p>}
 
-                  <div className={styles.field}>
-                    <label className={styles.label}>Price (BDT) *</label>
-                    <input
-                      type="number"
-                      required
-                      min={1}
-                      value={priceBdt}
-                      onChange={(e) => setPriceBdt(e.target.value)}
-                      placeholder="2450"
-                      className={styles.input}
-                    />
-                  </div>
+            <button
+              type="button"
+              style={{
+                marginTop: 14,
+                background: "none",
+                border: "none",
+                textDecoration: "underline",
+                fontSize: 12,
+                color: "#555",
+              }}
+              onClick={() => {
+                setPhone("01700563958");
+                setPassword("admin1234");
+              }}
+            >
+              Fill Demo Admin Credentials
+            </button>
+          </form>
+        </main>
+      ) : (
+        <div className={styles.workspace}>
+          {/* WordPress-style Left Sidebar */}
+          <aside
+            className={`${styles.sidebar} ${
+              sidebarOpen ? styles.sidebarOpen : ""
+            }`}
+            aria-label="Admin Navigation"
+          >
+            <div className={styles.sidebarSectionLabel}>Menu</div>
 
-                  <div className={styles.field}>
-                    <label className={styles.label}>Sale Price (Optional)</label>
-                    <input
-                      type="number"
-                      min={1}
-                      value={salePriceBdt}
-                      onChange={(e) => setSalePriceBdt(e.target.value)}
-                      placeholder="1999"
-                      className={styles.input}
-                    />
-                  </div>
+            <button
+              type="button"
+              className={`${styles.navBtn} ${
+                activeTab === "dashboard" ? styles.navBtnActive : ""
+              }`}
+              onClick={() => selectTab("dashboard")}
+            >
+              <span className={styles.navBtnLeft}>
+                <LayoutDashboard size={16} />
+                <span>Dashboard</span>
+              </span>
+            </button>
 
-                  <div className={styles.field}>
-                    <label className={styles.label}>Collection *</label>
+            <button
+              type="button"
+              className={`${styles.navBtn} ${
+                activeTab === "orders" ? styles.navBtnActive : ""
+              }`}
+              onClick={() => selectTab("orders")}
+            >
+              <span className={styles.navBtnLeft}>
+                <ShoppingCart size={16} />
+                <span>Orders</span>
+              </span>
+              <span className={styles.navCount}>{orders.length}</span>
+            </button>
+
+            <div className={styles.sidebarSectionLabel}>Catalog</div>
+
+            <button
+              type="button"
+              className={`${styles.navBtn} ${
+                activeTab === "products" ? styles.navBtnActive : ""
+              }`}
+              onClick={() => {
+                setCategoryFilter("all");
+                selectTab("products");
+              }}
+            >
+              <span className={styles.navBtnLeft}>
+                <Package size={16} />
+                <span>Products</span>
+              </span>
+              <span className={styles.navCount}>{products.length}</span>
+            </button>
+
+            <button
+              type="button"
+              className={`${styles.navBtn} ${
+                activeTab === "add-product" ? styles.navBtnActive : ""
+              }`}
+              onClick={() => selectTab("add-product")}
+            >
+              <span className={styles.navBtnLeft}>
+                <PlusCircle size={16} />
+                <span>Add Product</span>
+              </span>
+            </button>
+
+            <button
+              type="button"
+              className={`${styles.navBtn} ${
+                activeTab === "categories" ? styles.navBtnActive : ""
+              }`}
+              onClick={() => selectTab("categories")}
+            >
+              <span className={styles.navBtnLeft}>
+                <FolderTree size={16} />
+                <span>Categories</span>
+              </span>
+              <span className={styles.navCount}>{COLLECTIONS.length}</span>
+            </button>
+          </aside>
+
+          {/* Main Workspace */}
+          <main className={styles.mainContent}>
+            {activeTab === "dashboard" && (
+              <>
+                <div className={styles.pageHeader}>
+                  <h1 className={styles.pageTitle}>Dashboard</h1>
+                  <button
+                    type="button"
+                    className={styles.primaryBtn}
+                    onClick={() => selectTab("add-product")}
+                  >
+                    <PlusCircle size={15} />
+                    <span>Add New Product</span>
+                  </button>
+                </div>
+
+                <div className={styles.statsGrid}>
+                  <div className={styles.statCard}>
+                    <p className={styles.statLabel}>Total Orders</p>
+                    <p className={styles.statValue}>{orders.length}</p>
+                  </div>
+                  <div className={styles.statCard}>
+                    <p className={styles.statLabel}>Total Products</p>
+                    <p className={styles.statValue}>{products.length}</p>
+                  </div>
+                  <div className={styles.statCard}>
+                    <p className={styles.statLabel}>Categories</p>
+                    <p className={styles.statValue}>{uniqueCategories.length}</p>
+                  </div>
+                  <div className={styles.statCard}>
+                    <p className={styles.statLabel}>Total Revenue</p>
+                    <p className={styles.statValue}>
+                      ৳ {totalRevenue.toLocaleString()}
+                    </p>
+                  </div>
+                </div>
+
+                <div className={styles.wpCard}>
+                  <div className={styles.wpCardHeader}>
+                    <h2 className={styles.wpCardTitle}>Recent Orders</h2>
+                    <button
+                      type="button"
+                      className={styles.primaryBtn}
+                      onClick={() => selectTab("orders")}
+                    >
+                      View All Orders
+                    </button>
+                  </div>
+                  <div className={styles.tableWrap}>
+                    <table className={styles.table}>
+                      <thead>
+                        <tr>
+                          <th>Order #</th>
+                          <th>Customer</th>
+                          <th>Total</th>
+                          <th>Status</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {orders.slice(0, 5).map((ord) => (
+                          <tr key={ord.id}>
+                            <td>
+                              <strong>{ord.orderNumber}</strong>
+                            </td>
+                            <td>
+                              {ord.customerName} ({ord.district})
+                            </td>
+                            <td>৳ {ord.totalBdt.toLocaleString()}</td>
+                            <td>
+                              <span className={styles.statusBadge}>
+                                {ord.status}
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </>
+            )}
+
+            {activeTab === "orders" && (
+              <>
+                <div className={styles.pageHeader}>
+                  <h1 className={styles.pageTitle}>Orders</h1>
+                </div>
+
+                <div className={styles.wpCard}>
+                  <div className={styles.tableWrap}>
+                    <table className={styles.table}>
+                      <thead>
+                        <tr>
+                          <th>Order #</th>
+                          <th>Customer</th>
+                          <th>District</th>
+                          <th>Items</th>
+                          <th>Total</th>
+                          <th>Payment</th>
+                          <th>Status</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {orders.map((ord) => (
+                          <tr key={ord.id}>
+                            <td>
+                              <strong>{ord.orderNumber}</strong>
+                            </td>
+                            <td>
+                              {ord.customerName}
+                              <br />
+                              <span style={{ color: "#646970", fontSize: 11.5 }}>
+                                {ord.customerPhone}
+                              </span>
+                            </td>
+                            <td>{ord.district}</td>
+                            <td>
+                              {ord.items
+                                .map(
+                                  (i) => `${i.title} (${i.size}) × ${i.quantity}`
+                                )
+                                .join(", ")}
+                            </td>
+                            <td>৳ {ord.totalBdt.toLocaleString()}</td>
+                            <td>
+                              {ord.paymentMethod} ({ord.paymentStatus})
+                            </td>
+                            <td>
+                              <select
+                                value={ord.status}
+                                onChange={(e) =>
+                                  handleOrderStatus(ord.id, e.target.value)
+                                }
+                                className={styles.select}
+                              >
+                                <option value="pending">pending</option>
+                                <option value="confirmed">confirmed</option>
+                                <option value="shipped">shipped</option>
+                                <option value="delivered">delivered</option>
+                                <option value="cancelled">cancelled</option>
+                              </select>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </>
+            )}
+
+            {activeTab === "products" && (
+              <>
+                <div className={styles.pageHeader}>
+                  <h1 className={styles.pageTitle}>Products</h1>
+                  <button
+                    type="button"
+                    className={styles.primaryBtn}
+                    onClick={() => selectTab("add-product")}
+                  >
+                    <PlusCircle size={15} />
+                    <span>Add New</span>
+                  </button>
+                </div>
+
+                <div className={styles.wpCard}>
+                  <div className={styles.wpCardHeader}>
+                    <h2 className={styles.wpCardTitle}>
+                      All Products ({filteredProducts.length})
+                    </h2>
                     <select
-                      value={collection}
-                      onChange={(e) =>
-                        setCollection(
-                          e.target.value as
-                            | "new-arrival"
-                            | "sale"
-                            | "women"
-                            | "men"
-                            | "kids"
-                        )
-                      }
+                      value={categoryFilter}
+                      onChange={(e) => setCategoryFilter(e.target.value)}
                       className={styles.select}
                     >
-                      <option value="new-arrival">New Arrival</option>
-                      <option value="sale">Sale</option>
-                      <option value="women">Women</option>
-                      <option value="men">Men</option>
-                      <option value="kids">Kids</option>
-                    </select>
-                  </div>
-
-                  <div className={styles.field}>
-                    <label className={styles.label}>Category *</label>
-                    <input
-                      type="text"
-                      required
-                      value={category}
-                      onChange={(e) => setCategory(e.target.value)}
-                      placeholder="Women / Kameez"
-                      className={styles.input}
-                    />
-                  </div>
-
-                  <div className={styles.field}>
-                    <label className={styles.label}>Color *</label>
-                    <input
-                      type="text"
-                      required
-                      value={color}
-                      onChange={(e) => setColor(e.target.value)}
-                      className={styles.input}
-                    />
-                  </div>
-
-                  <div className={styles.field}>
-                    <label className={styles.label}>Product Image *</label>
-                    <select
-                      value={image}
-                      onChange={(e) => setImage(e.target.value)}
-                      className={styles.select}
-                    >
-                      {IMAGE_PRESETS.map((p) => (
-                        <option key={p.url} value={p.url}>
-                          {p.label}
+                      <option value="all">All Collections</option>
+                      {COLLECTIONS.map((c) => (
+                        <option key={c.key} value={c.key}>
+                          {c.label}
                         </option>
                       ))}
                     </select>
                   </div>
-                </div>
 
-                <div className={styles.field} style={{ marginTop: 14 }}>
-                  <label className={styles.label}>Available Sizes *</label>
-                  <div className={styles.sizeRow}>
-                    {ALL_SIZES.map((s) => (
-                      <button
-                        key={s}
-                        type="button"
-                        className={`${styles.sizeBtn} ${
-                          sizes.includes(s) ? styles.sizeBtnActive : ""
-                        }`}
-                        onClick={() => toggleSize(s)}
-                      >
-                        {s}
-                      </button>
-                    ))}
+                  <div className={styles.tableWrap}>
+                    <table className={styles.table}>
+                      <thead>
+                        <tr>
+                          <th>Image</th>
+                          <th>Title</th>
+                          <th>SKU</th>
+                          <th>Category</th>
+                          <th>Collection</th>
+                          <th>Price</th>
+                          <th>Action</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {filteredProducts.map((p) => (
+                          <tr key={p.id}>
+                            <td>
+                              <img
+                                src={p.image}
+                                alt={p.title}
+                                className={styles.thumb}
+                              />
+                            </td>
+                            <td>
+                              <Link
+                                href={`/product/${p.slug}`}
+                                style={{
+                                  fontWeight: 600,
+                                  textDecoration: "underline",
+                                }}
+                              >
+                                {p.title}
+                              </Link>
+                            </td>
+                            <td>{p.sku}</td>
+                            <td>{p.category}</td>
+                            <td>{p.collection}</td>
+                            <td>৳ {p.priceBdt.toLocaleString()}</td>
+                            <td>
+                              <button
+                                type="button"
+                                className={styles.deleteBtn}
+                                onClick={() => handleDeleteProduct(p.id)}
+                              >
+                                Delete
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
                 </div>
+              </>
+            )}
 
-                <div className={styles.field} style={{ marginTop: 14 }}>
-                  <label className={styles.label}>Description *</label>
-                  <textarea
-                    required
-                    rows={3}
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    placeholder="Describe fabric, embroidery, and fit..."
-                    className={styles.textarea}
-                  />
+            {activeTab === "add-product" && (
+              <>
+                <div className={styles.pageHeader}>
+                  <h1 className={styles.pageTitle}>Add New Product</h1>
                 </div>
 
-                <div style={{ marginTop: 16 }}>
-                  <button type="submit" className={styles.primaryBtn}>
-                    Add Product to Store
-                  </button>
-                </div>
+                <div className={styles.wpCard}>
+                  <form onSubmit={handleCreateProduct}>
+                    <div className={styles.formGrid}>
+                      <div className={styles.field}>
+                        <label className={styles.label}>Product Title *</label>
+                        <input
+                          type="text"
+                          required
+                          value={title}
+                          onChange={(e) => setTitle(e.target.value)}
+                          placeholder="e.g. Emerald Embroidered Kameez"
+                          className={styles.input}
+                        />
+                      </div>
 
-                {productMsg && <p className={styles.msgSuccess}>{productMsg}</p>}
-                {productErr && <p className={styles.msgError}>{productErr}</p>}
-              </form>
-            </section>
+                      <div className={styles.field}>
+                        <label className={styles.label}>SKU *</label>
+                        <input
+                          type="text"
+                          required
+                          value={sku}
+                          onChange={(e) => setSku(e.target.value)}
+                          placeholder="e.g. CYOS-KM-901"
+                          className={styles.input}
+                        />
+                      </div>
 
-            {/* Customer Orders */}
-            <section className={styles.card}>
-              <h2 className={styles.cardTitle}>Customer Orders</h2>
-              <div className={styles.tableWrap}>
-                <table className={styles.table}>
-                  <thead>
-                    <tr>
-                      <th>Order #</th>
-                      <th>Customer</th>
-                      <th>District</th>
-                      <th>Items</th>
-                      <th>Total</th>
-                      <th>Payment</th>
-                      <th>Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {orders.map((ord) => (
-                      <tr key={ord.id}>
-                        <td>
-                          <strong>{ord.orderNumber}</strong>
-                        </td>
-                        <td>
-                          {ord.customerName}
-                          <br />
-                          <span style={{ color: "#666", fontSize: 11 }}>
-                            {ord.customerPhone}
-                          </span>
-                        </td>
-                        <td>{ord.district}</td>
-                        <td>
-                          {ord.items
-                            .map((i) => `${i.title} (${i.size}) × ${i.quantity}`)
-                            .join(", ")}
-                        </td>
-                        <td>৳ {ord.totalBdt.toLocaleString()}</td>
-                        <td>
-                          {ord.paymentMethod} ({ord.paymentStatus})
-                        </td>
-                        <td>
-                          <select
-                            value={ord.status}
-                            onChange={(e) =>
-                              handleOrderStatus(ord.id, e.target.value)
-                            }
-                            className={styles.select}
-                          >
-                            <option value="pending">pending</option>
-                            <option value="confirmed">confirmed</option>
-                            <option value="shipped">shipped</option>
-                            <option value="delivered">delivered</option>
-                            <option value="cancelled">cancelled</option>
-                          </select>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
+                      <div className={styles.field}>
+                        <label className={styles.label}>Price (BDT) *</label>
+                        <input
+                          type="number"
+                          required
+                          min={1}
+                          value={priceBdt}
+                          onChange={(e) => setPriceBdt(e.target.value)}
+                          placeholder="2450"
+                          className={styles.input}
+                        />
+                      </div>
 
-            {/* Products Table */}
-            <section className={styles.card}>
-              <h2 className={styles.cardTitle}>Catalog Products</h2>
-              <div className={styles.tableWrap}>
-                <table className={styles.table}>
-                  <thead>
-                    <tr>
-                      <th>Image</th>
-                      <th>Title</th>
-                      <th>SKU</th>
-                      <th>Collection</th>
-                      <th>Price</th>
-                      <th>Action</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {products.map((p) => (
-                      <tr key={p.id}>
-                        <td>
-                          <img
-                            src={p.image}
-                            alt={p.title}
-                            className={styles.thumb}
-                          />
-                        </td>
-                        <td>
-                          <Link
-                            href={`/product/${p.slug}`}
-                            style={{ fontWeight: 600, textDecoration: "underline" }}
-                          >
-                            {p.title}
-                          </Link>
-                        </td>
-                        <td>{p.sku}</td>
-                        <td>{p.collection}</td>
-                        <td>৳ {p.priceBdt.toLocaleString()}</td>
-                        <td>
+                      <div className={styles.field}>
+                        <label className={styles.label}>
+                          Sale Price (Optional)
+                        </label>
+                        <input
+                          type="number"
+                          min={1}
+                          value={salePriceBdt}
+                          onChange={(e) => setSalePriceBdt(e.target.value)}
+                          placeholder="1999"
+                          className={styles.input}
+                        />
+                      </div>
+
+                      <div className={styles.field}>
+                        <label className={styles.label}>Collection *</label>
+                        <select
+                          value={collection}
+                          onChange={(e) =>
+                            setCollection(
+                              e.target.value as
+                                | "new-arrival"
+                                | "sale"
+                                | "women"
+                                | "men"
+                                | "kids"
+                            )
+                          }
+                          className={styles.select}
+                        >
+                          {COLLECTIONS.map((c) => (
+                            <option key={c.key} value={c.key}>
+                              {c.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className={styles.field}>
+                        <label className={styles.label}>Category *</label>
+                        <input
+                          type="text"
+                          required
+                          value={category}
+                          onChange={(e) => setCategory(e.target.value)}
+                          placeholder="Women / Kameez"
+                          className={styles.input}
+                        />
+                      </div>
+
+                      <div className={styles.field}>
+                        <label className={styles.label}>Color *</label>
+                        <input
+                          type="text"
+                          required
+                          value={color}
+                          onChange={(e) => setColor(e.target.value)}
+                          className={styles.input}
+                        />
+                      </div>
+
+                      <div className={styles.field}>
+                        <label className={styles.label}>Product Image *</label>
+                        <select
+                          value={image}
+                          onChange={(e) => setImage(e.target.value)}
+                          className={styles.select}
+                        >
+                          {IMAGE_PRESETS.map((p) => (
+                            <option key={p.url} value={p.url}>
+                              {p.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className={styles.field} style={{ marginTop: 14 }}>
+                      <label className={styles.label}>Available Sizes *</label>
+                      <div className={styles.sizeRow}>
+                        {ALL_SIZES.map((s) => (
                           <button
+                            key={s}
                             type="button"
-                            className={styles.deleteBtn}
-                            onClick={() => handleDeleteProduct(p.id)}
+                            className={`${styles.sizeBtn} ${
+                              sizes.includes(s) ? styles.sizeBtnActive : ""
+                            }`}
+                            onClick={() => toggleSize(s)}
                           >
-                            Delete
+                            {s}
                           </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
-          </>
-        )}
-      </main>
-      <Footer />
-    </>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className={styles.field} style={{ marginTop: 14 }}>
+                      <label className={styles.label}>Description *</label>
+                      <textarea
+                        required
+                        rows={3}
+                        value={description}
+                        onChange={(e) => setDescription(e.target.value)}
+                        placeholder="Describe fabric, embroidery, and fit..."
+                        className={styles.textarea}
+                      />
+                    </div>
+
+                    <div style={{ marginTop: 16 }}>
+                      <button type="submit" className={styles.primaryBtn}>
+                        Publish Product
+                      </button>
+                    </div>
+
+                    {productMsg && (
+                      <p className={styles.msgSuccess}>{productMsg}</p>
+                    )}
+                    {productErr && (
+                      <p className={styles.msgError}>{productErr}</p>
+                    )}
+                  </form>
+                </div>
+              </>
+            )}
+
+            {activeTab === "categories" && (
+              <>
+                <div className={styles.pageHeader}>
+                  <h1 className={styles.pageTitle}>Categories &amp; Collections</h1>
+                </div>
+
+                <div className={styles.wpCard}>
+                  <div className={styles.tableWrap}>
+                    <table className={styles.table}>
+                      <thead>
+                        <tr>
+                          <th>Collection</th>
+                          <th>Slug</th>
+                          <th>Products</th>
+                          <th>Action</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {COLLECTIONS.map((col) => {
+                          const count = products.filter(
+                            (p) => p.collection === col.key
+                          ).length;
+                          return (
+                            <tr key={col.key}>
+                              <td>
+                                <strong>{col.label}</strong>
+                              </td>
+                              <td>/{col.key}</td>
+                              <td>{count}</td>
+                              <td>
+                                <button
+                                  type="button"
+                                  className={styles.primaryBtn}
+                                  onClick={() => {
+                                    setCategoryFilter(col.key);
+                                    selectTab("products");
+                                  }}
+                                >
+                                  View Products
+                                </button>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </>
+            )}
+          </main>
+        </div>
+      )}
+    </div>
   );
 }
