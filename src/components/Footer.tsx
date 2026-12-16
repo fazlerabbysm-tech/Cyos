@@ -4,7 +4,6 @@ import { useState } from "react";
 import Link from "next/link";
 import { Phone, Mail, MapPin, MessageCircle } from "lucide-react";
 import { CyosLogo } from "./CyosLogo";
-import { PAYMENT_METHODS } from "@/data/homepage";
 import styles from "./Footer.module.css";
 
 export function Footer() {
@@ -24,22 +23,11 @@ export function Footer() {
       {/* Payment Methods Strip */}
       <section className={styles.paymentSection} aria-label="Payment Methods">
         <div className={styles.paymentInner}>
-          <span className={styles.payWithLabel}>Pay With</span>
-          <div className={styles.paymentGrid}>
-            {PAYMENT_METHODS.map((pm) => (
-              <span
-                key={pm.name}
-                className={styles.payBadge}
-                style={{ color: pm.color }}
-              >
-                {pm.name}
-              </span>
-            ))}
-          </div>
-          <div className={styles.sslCommerz}>
-            <span>Verified By</span>
-            <strong>SSLCommerz</strong>
-          </div>
+          <img
+            src="/images/payment-methods.png"
+            alt="Pay With Visa, Mastercard, American Express, bKash, Nagad, Rocket, Upay, SSLCommerz and Bangladeshi Banks"
+            className={styles.paymentBannerImg}
+          />
         </div>
       </section>
 

@@ -13,6 +13,14 @@
   gap: 12px;
 }
 
+.paymentBannerImg {
+  width: 100%;
+  max-width: 1040px;
+  height: auto;
+  display: block;
+  object-fit: contain;
+}
+
 .paymentTopRow {
   display: flex;
   flex-wrap: wrap;
