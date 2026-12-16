@@ -1,150 +1,535 @@
-.page {
-  --background: #fafafa;
-  --foreground: #fff;
-
-  --text-primary: #000;
-  --text-secondary: #666;
-
-  --button-primary-hover: #383838;
-  --button-secondary-hover: #f2f2f2;
-  --button-secondary-border: #ebebeb;
-
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  font-family: var(--font-geist-sans);
-  background-color: var(--background);
-}
-
 .main {
-  display: flex;
-  flex: 1;
   width: 100%;
-  max-width: 800px;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: space-between;
-  background-color: var(--foreground);
-  padding: 120px 60px;
+  background: #ffffff;
 }
 
-.intro {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  text-align: left;
-  gap: 24px;
-}
-
-.intro h1 {
-  max-width: 320px;
-  font-size: 40px;
-  font-weight: 600;
-  line-height: 48px;
-  letter-spacing: -2.4px;
-  text-wrap: balance;
-  color: var(--text-primary);
-}
-
-.intro p {
-  max-width: 440px;
-  font-size: 18px;
-  line-height: 32px;
-  text-wrap: balance;
-  color: var(--text-secondary);
-}
-
-.intro a {
-  font-weight: 500;
-  color: var(--text-primary);
-}
-
-.ctas {
-  display: flex;
-  flex-direction: row;
+/* 1. Hero Banner */
+.heroSection {
   width: 100%;
-  max-width: 440px;
-  gap: 16px;
+  background: #ffffff;
+}
+
+.heroFrame {
+  position: relative;
+  width: 100%;
+  min-height: 220px;
+  background: var(--cyos-hero-bg);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+}
+
+.heroImage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: right center;
+}
+
+.heroGradient {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(217, 219, 222, 0.96) 0%,
+    rgba(217, 219, 222, 0.85) 44%,
+    rgba(217, 219, 222, 0.05) 75%
+  );
+}
+
+.heroContent {
+  position: relative;
+  z-index: 2;
+  padding: 24px 20px;
+  max-width: 1280px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.heroPrefix {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--cyos-text);
+  margin-bottom: 2px;
+}
+
+.heroPercent {
+  font-size: 46px;
+  font-weight: 800;
+  line-height: 0.92;
+  color: var(--cyos-plum);
+  letter-spacing: -0.02em;
+}
+
+.heroDiscount {
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.05;
+  color: var(--cyos-plum);
+  letter-spacing: 0.01em;
+}
+
+.heroCtaText {
   font-size: 14px;
+  font-weight: 700;
+  color: var(--cyos-text);
+  margin-top: 6px;
 }
 
-.ctas a {
+.heroMeta {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 9px;
+  font-weight: 600;
+  color: var(--cyos-text-muted);
+}
+
+.heroDots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 0 4px;
+}
+
+.heroDash {
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+  border: none;
+  background: #cfc9d4;
+  transition: all 0.25s ease;
+}
+
+.heroDashActive {
+  width: 22px;
+  background: var(--cyos-plum);
+}
+
+/* Shared Section Headings */
+.section {
+  padding: 20px 0 12px;
+}
+
+.sectionTitle {
+  text-align: center;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--cyos-text);
+  text-transform: uppercase;
+  margin-bottom: 14px;
+}
+
+/* 2. New Arrival */
+.newArrivalMobile {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 24px;
+}
+
+.newArrivalCard {
+  width: 100%;
+  max-width: 360px;
+  aspect-ratio: 3 / 4;
+  position: relative;
+  overflow: hidden;
+  background: var(--cyos-surface);
+}
+
+.newArrivalImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.35s ease;
+}
+
+.newArrivalCard:hover .newArrivalImg {
+  transform: scale(1.03);
+}
+
+.newArrivalDesktopGrid {
+  display: none;
+}
+
+.carouselArrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 5;
+  background: rgba(255, 255, 255, 0.85);
+  border: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--cyos-text);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.carouselArrow:hover {
+  background: #ffffff;
+  transform: translateY(-50%) scale(1.06);
+}
+
+.arrowLeft {
+  left: 4px;
+}
+
+.arrowRight {
+  right: 4px;
+}
+
+/* 3. Brows Category */
+.tabList {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 0 12px;
+}
+
+.tabPill {
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid #8a8391;
+  background: #ffffff;
+  color: var(--cyos-text);
+  font-size: 11.5px;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.tabPill:hover {
+  border-color: var(--cyos-plum);
+  color: var(--cyos-plum);
+}
+
+.tabPillActive {
+  background: var(--cyos-plum);
+  border-color: var(--cyos-plum);
+  color: #ffffff;
+}
+
+.tabPillActive:hover {
+  color: #ffffff;
+}
+
+.categoryCarouselWrap {
+  position: relative;
+  padding: 0 22px;
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
+.categoryGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.categoryCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.categoryImgWrap {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  background: var(--cyos-surface);
+}
+
+.categoryImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.35s ease;
+}
+
+.categoryCard:hover .categoryImg {
+  transform: scale(1.04);
+}
+
+.categoryLabel {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--cyos-text);
+  text-align: center;
+}
+
+/* 4. Shop All Sale */
+.saleBadgeWrap {
   display: flex;
   justify-content: center;
-  align-items: center;
-  height: 40px;
-  padding: 0 16px;
-  border-radius: 128px;
-  border: 1px solid transparent;
-  transition: 0.2s;
-  cursor: pointer;
-  width: fit-content;
+  margin: 8px 0 16px;
+}
+
+.saleBadge {
+  background: var(--cyos-plum);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  padding: 7px 18px;
+  text-transform: uppercase;
+}
+
+.saleGridWrap {
+  position: relative;
+  padding: 0 22px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.saleGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px 10px;
+}
+
+.productCard {
+  display: flex;
+  flex-direction: column;
+}
+
+.productImgWrap {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  background: var(--cyos-surface);
+  margin-bottom: 6px;
+}
+
+.productImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.35s ease;
+}
+
+.productCard:hover .productImg {
+  transform: scale(1.04);
+}
+
+.productTitle {
+  font-size: 11.5px;
   font-weight: 500;
+  color: var(--cyos-text);
+  line-height: 1.3;
 }
 
-a.primary {
-  background: var(--text-primary);
-  color: var(--background);
-  gap: 8px;
+.productPrice {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--cyos-text);
+  margin-top: 2px;
 }
 
-a.secondary {
-  border-color: var(--button-secondary-border);
+.seeAllWrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 18px;
 }
 
-/* Enable hover only on non-touch devices */
-@media (hover: hover) and (pointer: fine) {
-  a.primary:hover {
-    background: var(--button-primary-hover);
-    border-color: transparent;
-  }
-
-  a.secondary:hover {
-    background: var(--button-secondary-hover);
-    border-color: transparent;
-  }
+.seeAllBtn {
+  padding: 6px 28px;
+  border-radius: 999px;
+  border: 1px solid #8a8391;
+  background: #ffffff;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--cyos-text);
+  transition: all 0.2s ease;
 }
 
-@media (max-width: 600px) {
-  .main {
-    padding: 48px 24px;
-  }
-
-  .intro {
-    gap: 16px;
-  }
-
-  .intro h1 {
-    font-size: 32px;
-    line-height: 40px;
-    letter-spacing: -1.92px;
-  }
+.seeAllBtn:hover {
+  background: var(--cyos-plum);
+  border-color: var(--cyos-plum);
+  color: #ffffff;
 }
 
-@media (prefers-color-scheme: dark) {
-  .logo {
-    filter: invert();
-  }
-
-  .page {
-    --background: #000;
-    --foreground: #000;
-
-    --text-primary: #ededed;
-    --text-secondary: #999;
-
-    --button-primary-hover: #ccc;
-    --button-secondary-hover: #1a1a1a;
-    --button-secondary-border: #1a1a1a;
-  }
+/* 5. Kid's Collection Banner */
+.kidsBanner {
+  position: relative;
+  width: 100%;
+  min-height: 220px;
+  margin-top: 24px;
+  background: var(--cyos-plum);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.code {
-  font-family: var(--font-geist-mono);
-  font-size: 0.9em;
-  background: color-mix(in srgb, currentColor 8%, transparent);
-  padding: 0.1em 0.4em;
-  border-radius: 6px;
+.kidsBannerImg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 20%;
+  opacity: 0.35;
+}
+
+.kidsBannerOverlay {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at center,
+    rgba(59, 30, 77, 0.72) 0%,
+    rgba(42, 18, 57, 0.9) 100%
+  );
+}
+
+.kidsBannerContent {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  padding: 36px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.kidsTitle {
+  font-family: var(--font-script), Georgia, serif;
+  font-style: italic;
+  color: #ffffff;
+  font-size: 38px;
+  line-height: 1.02;
+  font-weight: 600;
+}
+
+.kidsTitleLine {
+  display: block;
+}
+
+.kidsShopBtn {
+  background: #ffffff;
+  color: var(--cyos-text);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  padding: 9px 22px;
+  text-transform: uppercase;
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.kidsShopBtn:hover {
+  transform: translateY(-1px);
+  background: var(--cyos-peach);
+}
+
+/* Responsive Tablet & Desktop Enhancements */
+@media (min-width: 768px) {
+  .heroFrame {
+    min-height: 400px;
+  }
+
+  .heroContent {
+    padding: 48px 48px;
+  }
+
+  .heroPrefix {
+    font-size: 15px;
+  }
+
+  .heroPercent {
+    font-size: 84px;
+  }
+
+  .heroDiscount {
+    font-size: 40px;
+  }
+
+  .heroCtaText {
+    font-size: 20px;
+    margin-top: 10px;
+  }
+
+  .heroMeta {
+    font-size: 12px;
+    margin-top: 20px;
+  }
+
+  .section {
+    padding: 36px 0 20px;
+  }
+
+  .sectionTitle {
+    font-size: 24px;
+    margin-bottom: 22px;
+  }
+
+  .newArrivalMobile {
+    display: none;
+  }
+
+  .newArrivalDesktopGrid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 32px;
+  }
+
+  .desktopArrivalCard {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .categoryGrid {
+    gap: 20px;
+  }
+
+  .categoryLabel {
+    font-size: 14px;
+  }
+
+  .saleBadge {
+    font-size: 18px;
+    padding: 9px 26px;
+  }
+
+  .saleGrid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px 20px;
+  }
+
+  .productTitle,
+  .productPrice {
+    font-size: 13px;
+  }
+
+  .kidsBanner {
+    min-height: 340px;
+    margin-top: 40px;
+  }
+
+  .kidsBannerImg {
+    opacity: 0.55;
+  }
+
+  .kidsTitle {
+    font-size: 56px;
+  }
 }

@@ -1,0 +1,378 @@
+.wrapper {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 20px 16px 64px;
+}
+
+.topBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+  font-size: 12px;
+  color: var(--cyos-text-muted);
+}
+
+.navArrows {
+  display: flex;
+  gap: 10px;
+}
+
+.navArrowLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--cyos-border);
+  color: var(--cyos-text-muted);
+}
+
+.navArrowLink:hover {
+  border-color: var(--cyos-plum);
+  color: var(--cyos-plum);
+}
+
+.productGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 28px;
+}
+
+.galleryWrap {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 12px;
+}
+
+.thumbCol {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+}
+
+.thumbBtn {
+  width: 64px;
+  height: 84px;
+  border: 1.5px solid transparent;
+  padding: 0;
+  background: var(--cyos-surface);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.thumbBtnActive {
+  border-color: var(--cyos-plum);
+}
+
+.thumbImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.mainImgWrap {
+  flex: 1;
+  aspect-ratio: 3 / 4;
+  background: var(--cyos-surface);
+  overflow: hidden;
+}
+
+.mainImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Right Details Column */
+.infoCol {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.title {
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--cyos-text);
+  line-height: 1.25;
+}
+
+.priceRow {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.price {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--cyos-text);
+}
+
+.vatNote {
+  font-size: 11px;
+  color: var(--cyos-text-muted);
+}
+
+.skuRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--cyos-text-muted);
+}
+
+.copyBtn {
+  background: none;
+  border: none;
+  color: var(--cyos-text-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+}
+
+.shortDesc {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--cyos-text-muted);
+}
+
+.colorRow {
+  font-size: 13px;
+  color: var(--cyos-text);
+}
+
+.sizeHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+
+.sizeGuideBtn {
+  background: none;
+  border: none;
+  color: var(--cyos-plum);
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  text-decoration: underline;
+}
+
+.sizeGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sizeCircle {
+  min-width: 38px;
+  height: 38px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid #d5d0da;
+  background: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cyos-text);
+  transition: all 0.2s ease;
+}
+
+.sizeCircleActive {
+  background: var(--cyos-plum);
+  border-color: var(--cyos-plum);
+  color: #ffffff;
+}
+
+.cartRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 6px;
+}
+
+.qtyWrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.qtySelect {
+  border: 1px solid #d5d0da;
+  border-radius: 4px;
+  padding: 8px 10px;
+  font-size: 13px;
+  background: #ffffff;
+}
+
+.addToCartBtn {
+  flex: 1;
+  background: #87838a;
+  color: #ffffff;
+  border: none;
+  padding: 12px 24px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  transition: background 0.2s ease;
+}
+
+.addToCartBtn:hover {
+  background: var(--cyos-plum);
+}
+
+.addedMsg {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #1e6b3a;
+}
+
+.deliveryBox {
+  background: #f5f4f6;
+  padding: 12px 16px;
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--cyos-text-muted);
+  border-radius: 2px;
+}
+
+.deliveryList {
+  padding-left: 16px;
+}
+
+.storeCheckBtn {
+  align-self: center;
+  background: none;
+  border: none;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-decoration: underline;
+  color: var(--cyos-text);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.storeInfo {
+  font-size: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--cyos-border);
+  background: #faf9fb;
+  color: var(--cyos-text);
+}
+
+/* Description Tab */
+.descSection {
+  margin-top: 42px;
+  border-top: 1px solid var(--cyos-border);
+  padding-top: 20px;
+}
+
+.descTab {
+  display: inline-block;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--cyos-text);
+  border-top: 2px solid var(--cyos-plum);
+  padding-top: 8px;
+  margin-bottom: 14px;
+}
+
+.specList {
+  font-size: 12.5px;
+  line-height: 1.85;
+  color: var(--cyos-text-muted);
+  list-style: none;
+}
+
+/* Related Products */
+.relatedSection {
+  margin-top: 48px;
+}
+
+.relatedHeading {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--cyos-text);
+  margin-bottom: 20px;
+}
+
+.relatedGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+
+.relatedCard {
+  border: 1px solid #ece9ef;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: box-shadow 0.2s ease;
+}
+
+.relatedCard:hover {
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
+}
+
+.relatedImgWrap {
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  background: var(--cyos-surface);
+}
+
+.relatedImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.relatedTitle {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--cyos-text);
+}
+
+.relatedPrice {
+  font-size: 12px;
+  color: var(--cyos-text-muted);
+}
+
+@media (min-width: 768px) {
+  .wrapper {
+    padding: 24px 32px 72px;
+  }
+
+  .productGrid {
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 44px;
+  }
+
+  .galleryWrap {
+    flex-direction: row;
+  }
+
+  .thumbCol {
+    flex-direction: column;
+    overflow-x: visible;
+  }
+
+  .relatedGrid {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+  }
+}
