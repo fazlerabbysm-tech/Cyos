@@ -53,6 +53,31 @@ export async function ensureSeeded() {
         },
       });
 
+      const defaultCategories = [
+        "Women / Kameez",
+        "Women / Shrug",
+        "Women / Abaya",
+        "Women / Shirt",
+        "Women / Kimono",
+        "Men / Panjabi",
+        "Men / Shirt",
+        "Kids / Festive",
+        "Bags",
+        "Jewellery",
+      ];
+
+      for (const catName of defaultCategories) {
+        const catSlug = catName
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/(^-|-$)/g, "");
+        await prisma.category.upsert({
+          where: { name: catName },
+          update: {},
+          create: { name: catName, slug: catSlug },
+        });
+      }
+
       if (productCount === 0) {
         for (const item of CATALOG_PRODUCTS) {
           const priceBdt = parseBdtPrice(item.price);

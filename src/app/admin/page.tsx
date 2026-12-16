@@ -12,6 +12,7 @@ import {
   ExternalLink,
   Menu,
   X,
+  Upload,
 } from "lucide-react";
 import { CyosLogo } from "@/components/CyosLogo";
 import { useStore } from "@/components/StoreContext";
@@ -42,6 +43,12 @@ interface AdminOrder {
   items: { id: string; title: string; size: string; quantity: number }[];
 }
 
+interface AdminCategory {
+  id: string;
+  name: string;
+  slug: string;
+}
+
 type AdminTab = "dashboard" | "orders" | "products" | "add-product" | "categories";
 
 const IMAGE_PRESETS = [
@@ -65,6 +72,33 @@ const COLLECTIONS = [
   { key: "kids", label: "Kids" },
 ] as const;
 
+function compressImageToDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxW = 900;
+        const scale = img.width > maxW ? maxW / img.width : 1;
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          resolve(String(reader.result));
+          return;
+        }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/jpeg", 0.84));
+      };
+      img.onerror = reject;
+      img.src = String(reader.result);
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
 export default function AdminDashboardPage() {
   const { user, refreshUser } = useStore();
   const [activeTab, setActiveTab] = useState<AdminTab>("dashboard");
@@ -76,7 +110,13 @@ export default function AdminDashboardPage() {
 
   const [products, setProducts] = useState<AdminProduct[]>([]);
   const [orders, setOrders] = useState<AdminOrder[]>([]);
+  const [categories, setCategories] = useState<AdminCategory[]>([]);
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
+
+  // New Category Form State
+  const [newCatName, setNewCatName] = useState("");
+  const [catMsg, setCatMsg] = useState("");
+  const [catErr, setCatErr] = useState("");
 
   // Add Product Form State
   const [title, setTitle] = useState("");
@@ -89,6 +129,7 @@ export default function AdminDashboardPage() {
     "new-arrival" | "sale" | "women" | "men" | "kids"
   >("new-arrival");
   const [image, setImage] = useState("/images/sale-kameez-pink.jpg");
+  const [uploadedFileName, setUploadedFileName] = useState("");
   const [description, setDescription] = useState("");
   const [sizes, setSizes] = useState<string[]>(["S", "M", "L", "XL"]);
   const [productMsg, setProductMsg] = useState("");
@@ -97,9 +138,10 @@ export default function AdminDashboardPage() {
   const isAdmin = user?.role === "admin";
 
   const loadAdminData = useCallback(async () => {
-    const [prodRes, ordRes] = await Promise.all([
+    const [prodRes, ordRes, catRes] = await Promise.all([
       fetch("/api/admin/products"),
       fetch("/api/admin/orders"),
+      fetch("/api/admin/categories"),
     ]);
     if (prodRes.ok) {
       const pData = await prodRes.json();
@@ -108,6 +150,16 @@ export default function AdminDashboardPage() {
     if (ordRes.ok) {
       const oData = await ordRes.json();
       setOrders(oData.orders ?? []);
+    }
+    if (catRes.ok) {
+      const cData = await catRes.json();
+      const loadedCats: AdminCategory[] = cData.categories ?? [];
+      setCategories(loadedCats);
+      if (loadedCats.length > 0) {
+        setCategory((prev) =>
+          loadedCats.some((c) => c.name === prev) ? prev : loadedCats[0].name
+        );
+      }
     }
   }, []);
 
@@ -146,6 +198,19 @@ export default function AdminDashboardPage() {
     setSizes((prev) =>
       prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]
     );
+  };
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setProductErr("");
+    try {
+      const dataUrl = await compressImageToDataUrl(file);
+      setImage(dataUrl);
+      setUploadedFileName(file.name);
+    } catch {
+      setProductErr("Could not read selected image file.");
+    }
   };
 
   const handleCreateProduct = async (e: React.FormEvent) => {
@@ -187,6 +252,7 @@ export default function AdminDashboardPage() {
     setSalePriceBdt("");
     setSku("");
     setDescription("");
+    setUploadedFileName("");
     await loadAdminData();
   };
 
@@ -207,13 +273,39 @@ export default function AdminDashboardPage() {
     await loadAdminData();
   };
 
+  const handleCreateCategory = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setCatMsg("");
+    setCatErr("");
+    const res = await fetch("/api/admin/categories", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: newCatName }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setCatErr(data.error || "Failed to add category");
+      return;
+    }
+    setCatMsg(`Category "${data.category.name}" created!`);
+    setNewCatName("");
+    await loadAdminData();
+  };
+
+  const handleDeleteCategory = async (id: string) => {
+    if (!confirm("Delete this category?")) return;
+    await fetch(`/api/admin/categories?id=${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+    await loadAdminData();
+  };
+
   const selectTab = (tab: AdminTab) => {
     setActiveTab(tab);
     setSidebarOpen(false);
   };
 
   const totalRevenue = orders.reduce((sum, o) => sum + o.totalBdt, 0);
-  const uniqueCategories = Array.from(new Set(products.map((p) => p.category)));
   const filteredProducts =
     categoryFilter === "all"
       ? products
@@ -394,7 +486,7 @@ export default function AdminDashboardPage() {
                 <FolderTree size={16} />
                 <span>Categories</span>
               </span>
-              <span className={styles.navCount}>{COLLECTIONS.length}</span>
+              <span className={styles.navCount}>{categories.length}</span>
             </button>
           </aside>
 
@@ -425,7 +517,7 @@ export default function AdminDashboardPage() {
                   </div>
                   <div className={styles.statCard}>
                     <p className={styles.statLabel}>Categories</p>
-                    <p className={styles.statValue}>{uniqueCategories.length}</p>
+                    <p className={styles.statValue}>{categories.length}</p>
                   </div>
                   <div className={styles.statCard}>
                     <p className={styles.statLabel}>Total Revenue</p>
@@ -723,15 +815,20 @@ export default function AdminDashboardPage() {
                       </div>
 
                       <div className={styles.field}>
-                        <label className={styles.label}>Category *</label>
-                        <input
-                          type="text"
-                          required
+                        <label className={styles.label}>
+                          Product Category *
+                        </label>
+                        <select
                           value={category}
                           onChange={(e) => setCategory(e.target.value)}
-                          placeholder="Women / Kameez"
-                          className={styles.input}
-                        />
+                          className={styles.select}
+                        >
+                          {categories.map((cat) => (
+                            <option key={cat.id} value={cat.name}>
+                              {cat.name}
+                            </option>
+                          ))}
+                        </select>
                       </div>
 
                       <div className={styles.field}>
@@ -746,18 +843,60 @@ export default function AdminDashboardPage() {
                       </div>
 
                       <div className={styles.field}>
-                        <label className={styles.label}>Product Image *</label>
+                        <label className={styles.label}>
+                          Preset Image (Optional)
+                        </label>
                         <select
-                          value={image}
-                          onChange={(e) => setImage(e.target.value)}
+                          value={
+                            IMAGE_PRESETS.some((p) => p.url === image)
+                              ? image
+                              : ""
+                          }
+                          onChange={(e) => {
+                            if (e.target.value) {
+                              setImage(e.target.value);
+                              setUploadedFileName("");
+                            }
+                          }}
                           className={styles.select}
                         >
+                          <option value="">-- Custom Uploaded Image --</option>
                           {IMAGE_PRESETS.map((p) => (
                             <option key={p.url} value={p.url}>
                               {p.label}
                             </option>
                           ))}
                         </select>
+                      </div>
+                    </div>
+
+                    {/* Direct Image Upload */}
+                    <div className={styles.field} style={{ marginTop: 14 }}>
+                      <label className={styles.label}>
+                        Direct Image Upload *
+                      </label>
+                      <div className={styles.uploadRow}>
+                        <label className={styles.uploadLabel}>
+                          <Upload size={16} />
+                          <span>
+                            {uploadedFileName
+                              ? `Uploaded: ${uploadedFileName}`
+                              : "Choose Product Photo (JPG/PNG/WebP)"}
+                          </span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={handleImageUpload}
+                            style={{ display: "none" }}
+                          />
+                        </label>
+                        {image && (
+                          <img
+                            src={image}
+                            alt="Product preview"
+                            className={styles.uploadPreview}
+                          />
+                        )}
                       </div>
                     </div>
 
@@ -811,42 +950,81 @@ export default function AdminDashboardPage() {
             {activeTab === "categories" && (
               <>
                 <div className={styles.pageHeader}>
-                  <h1 className={styles.pageTitle}>Categories &amp; Collections</h1>
+                  <h1 className={styles.pageTitle}>Product Categories</h1>
                 </div>
 
+                {/* Add Category Form */}
                 <div className={styles.wpCard}>
+                  <div className={styles.wpCardHeader}>
+                    <h2 className={styles.wpCardTitle}>Add New Category</h2>
+                  </div>
+                  <form
+                    onSubmit={handleCreateCategory}
+                    style={{
+                      display: "flex",
+                      flexWrap: "wrap",
+                      gap: 12,
+                      alignItems: "flex-end",
+                    }}
+                  >
+                    <div className={styles.field} style={{ flex: 1, minWidth: 220 }}>
+                      <label className={styles.label}>Category Name *</label>
+                      <input
+                        type="text"
+                        required
+                        value={newCatName}
+                        onChange={(e) => setNewCatName(e.target.value)}
+                        placeholder="e.g. Women / Saree"
+                        className={styles.input}
+                      />
+                    </div>
+                    <button type="submit" className={styles.primaryBtn}>
+                      <PlusCircle size={15} />
+                      <span>Add Category</span>
+                    </button>
+                  </form>
+                  {catMsg && <p className={styles.msgSuccess}>{catMsg}</p>}
+                  {catErr && <p className={styles.msgError}>{catErr}</p>}
+                </div>
+
+                {/* Categories List */}
+                <div className={styles.wpCard}>
+                  <div className={styles.wpCardHeader}>
+                    <h2 className={styles.wpCardTitle}>
+                      All Product Categories ({categories.length})
+                    </h2>
+                  </div>
                   <div className={styles.tableWrap}>
                     <table className={styles.table}>
                       <thead>
                         <tr>
-                          <th>Collection</th>
+                          <th>Category Name</th>
                           <th>Slug</th>
                           <th>Products</th>
                           <th>Action</th>
                         </tr>
                       </thead>
                       <tbody>
-                        {COLLECTIONS.map((col) => {
+                        {categories.map((cat) => {
                           const count = products.filter(
-                            (p) => p.collection === col.key
+                            (p) =>
+                              p.category.toLowerCase() ===
+                              cat.name.toLowerCase()
                           ).length;
                           return (
-                            <tr key={col.key}>
+                            <tr key={cat.id}>
                               <td>
-                                <strong>{col.label}</strong>
+                                <strong>{cat.name}</strong>
                               </td>
-                              <td>/{col.key}</td>
+                              <td>{cat.slug}</td>
                               <td>{count}</td>
                               <td>
                                 <button
                                   type="button"
-                                  className={styles.primaryBtn}
-                                  onClick={() => {
-                                    setCategoryFilter(col.key);
-                                    selectTab("products");
-                                  }}
+                                  className={styles.deleteBtn}
+                                  onClick={() => handleDeleteCategory(cat.id)}
                                 >
-                                  View Products
+                                  Delete
                                 </button>
                               </td>
                             </tr>
