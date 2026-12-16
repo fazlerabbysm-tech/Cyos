@@ -2,12 +2,17 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Menu, Search, ShoppingBag, User, Heart, X, Plus, Minus } from "lucide-react";
 import { CyosLogo } from "./CyosLogo";
+import { useStore } from "./StoreContext";
+import { trackFbEvent } from "@/lib/fbpixel";
 import { DESKTOP_NAV_LINKS, MOBILE_DRAWER_ITEMS } from "@/data/homepage";
 import styles from "./Header.module.css";
 
 export function Header() {
+  const router = useRouter();
+  const { cartCount, user } = useStore();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [expandedItem, setExpandedItem] = useState<string | null>(null);
@@ -15,6 +20,15 @@ export function Header() {
 
   const toggleExpand = (label: string) => {
     setExpandedItem((prev) => (prev === label ? null : label));
+  };
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = searchQuery.trim();
+    if (!q) return;
+    trackFbEvent("Search", { search_string: q });
+    setSearchOpen(false);
+    router.push(`/women?q=${encodeURIComponent(q)}`);
   };
 
   return (
@@ -49,14 +63,19 @@ export function Header() {
           >
             <Search size={20} strokeWidth={1.6} />
           </button>
-          <Link href="/cart" className={styles.iconBtn} aria-label="Shopping bag">
+          <Link
+            href="/cart"
+            className={`${styles.iconBtn} ${styles.bagWrap}`}
+            aria-label="Shopping bag"
+          >
             <ShoppingBag size={20} strokeWidth={1.6} />
+            {cartCount > 0 && <span className={styles.cartBadge}>{cartCount}</span>}
           </Link>
         </div>
       </div>
 
       {searchOpen && (
-        <div className={styles.mobileSearchBar}>
+        <form className={styles.mobileSearchBar} onSubmit={handleSearchSubmit}>
           <input
             type="search"
             value={searchQuery}
@@ -72,7 +91,7 @@ export function Header() {
           >
             <X size={18} />
           </button>
-        </div>
+        </form>
       )}
 
       {/* Desktop Header (New_Arrival.png / Shop_All_Sale.png) */}
@@ -80,9 +99,7 @@ export function Header() {
         <div className={styles.desktopTopRow}>
           <form
             className={styles.desktopSearchForm}
-            onSubmit={(e) => {
-              e.preventDefault();
-            }}
+            onSubmit={handleSearchSubmit}
           >
             <input
               type="search"
@@ -103,11 +120,20 @@ export function Header() {
           <CyosLogo variant="dark" size="md" />
 
           <div className={styles.desktopRightIcons}>
-            <Link href="/dashboard" className={styles.desktopIconLink} aria-label="Account">
+            <Link
+              href="/dashboard"
+              className={styles.desktopIconLink}
+              aria-label={user ? `Account (${user.name})` : "Account"}
+            >
               <User size={20} strokeWidth={1.5} />
             </Link>
-            <Link href="/cart" className={styles.desktopIconLink} aria-label="Shopping Bag">
+            <Link
+              href="/cart"
+              className={`${styles.desktopIconLink} ${styles.bagWrap}`}
+              aria-label="Shopping Bag"
+            >
               <ShoppingBag size={20} strokeWidth={1.5} />
+              {cartCount > 0 && <span className={styles.cartBadge}>{cartCount}</span>}
             </Link>
             <Link href="/wishlist" className={styles.desktopIconLink} aria-label="Wishlist">
               <Heart size={20} strokeWidth={1.5} />

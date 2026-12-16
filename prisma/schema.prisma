@@ -1,0 +1,130 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String         @id @default(cuid())
+  name         String
+  phone        String         @unique
+  email        String?        @unique
+  passwordHash String?
+  country      String         @default("Bangladesh")
+  district     String?
+  address      String?
+  role         String         @default("customer")
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  cartItems    CartItem[]
+  wishlist     WishlistItem[]
+  orders       Order[]
+}
+
+model Product {
+  id           String           @id @default(cuid())
+  slug         String           @unique
+  title        String
+  description  String
+  priceBdt     Int
+  salePriceBdt Int?
+  sku          String           @unique
+  color        String
+  category     String
+  collection   String
+  image        String
+  gallery      String[]
+  fabric       String           @default("Breathable Premium Crepe / Georgette")
+  inStock      Boolean          @default(true)
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  variants     ProductVariant[]
+  cartItems    CartItem[]
+  wishlist     WishlistItem[]
+  orderItems   OrderItem[]
+}
+
+model ProductVariant {
+  id        String  @id @default(cuid())
+  productId String
+  size      String
+  sku       String  @unique
+  stock     Int     @default(15)
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, size])
+}
+
+model CartItem {
+  id        String   @id @default(cuid())
+  userId    String?
+  sessionId String?
+  productId String
+  size      String
+  quantity  Int      @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId, size])
+}
+
+model WishlistItem {
+  id        String   @id @default(cuid())
+  userId    String
+  productId String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId])
+}
+
+model Order {
+  id            String      @id @default(cuid())
+  orderNumber   String      @unique
+  userId        String?
+  customerName  String
+  customerPhone String
+  district      String
+  address       String
+  subtotalBdt   Int
+  deliveryBdt   Int
+  discountBdt   Int         @default(0)
+  totalBdt      Int
+  paymentMethod String      @default("COD")
+  paymentStatus String      @default("pending")
+  status        String      @default("pending")
+  sslTranId     String?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  user          User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  items         OrderItem[]
+}
+
+model OrderItem {
+  id        String  @id @default(cuid())
+  orderId   String
+  productId String
+  title     String
+  size      String
+  quantity  Int
+  priceBdt  Int
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product   Product @relation(fields: [productId], references: [id])
+}
+
+model Voucher {
+  id              String    @id @default(cuid())
+  code            String    @unique
+  discountPercent Int?
+  discountBdt     Int?
+  minSpendBdt     Int       @default(0)
+  active          Boolean   @default(true)
+  expiresAt       DateTime?
+  createdAt       DateTime  @default(now())
+}

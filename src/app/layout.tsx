@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Montserrat, Playfair_Display, Cormorant_Garamond } from "next/font/google";
+import { FacebookPixel } from "@/components/FacebookPixel";
+import { StoreProvider } from "@/components/StoreContext";
 import "./globals.css";
 
 const montserrat = Montserrat({
@@ -37,7 +39,12 @@ export default function RootLayout({
       lang="en"
       className={`${montserrat.variable} ${playfair.variable} ${cormorant.variable}`}
     >
-      <body>{children}</body>
+      <body>
+        <StoreProvider>
+          <FacebookPixel />
+          {children}
+        </StoreProvider>
+      </body>
     </html>
   );
 }

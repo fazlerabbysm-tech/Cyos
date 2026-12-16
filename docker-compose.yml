@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: cyos-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: cyos
+      POSTGRES_PASSWORD: cyos_secret
+      POSTGRES_DB: cyos_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - cyos_pgdata:/var/lib/postgresql/data
+
+volumes:
+  cyos_pgdata:

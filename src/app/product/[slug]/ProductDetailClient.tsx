@@ -1,14 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Copy, Check, Ruler, Store } from "lucide-react";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { CATALOG_PRODUCTS, CatalogProduct } from "@/data/catalog";
+import { trackFbEvent } from "@/lib/fbpixel";
+import { useStore } from "@/components/StoreContext";
 import styles from "./product.module.css";
 
 export function ProductDetailClient({ product }: { product: CatalogProduct }) {
+  const { refreshCart } = useStore();
   const [selectedImage, setSelectedImage] = useState(0);
   const [selectedSize, setSelectedSize] = useState(
     product.sizes[2] ?? product.sizes[0]
@@ -18,6 +21,18 @@ export function ProductDetailClient({ product }: { product: CatalogProduct }) {
   const [addedToCart, setAddedToCart] = useState(false);
   const [showStoreInfo, setShowStoreInfo] = useState(false);
   const [showSizeGuide, setShowSizeGuide] = useState(false);
+
+  const numericPrice = parseInt(product.price.replace(/[^\d]/g, ""), 10) || 0;
+
+  useEffect(() => {
+    trackFbEvent("ViewContent", {
+      content_ids: [product.sku],
+      content_name: product.title,
+      content_type: "product",
+      value: numericPrice,
+      currency: "BDT",
+    });
+  }, [product.sku, product.title, numericPrice]);
 
   const currentIdx = CATALOG_PRODUCTS.findIndex((p) => p.slug === product.slug);
   const prevProduct =
@@ -181,7 +196,24 @@ export function ProductDetailClient({ product }: { product: CatalogProduct }) {
               <button
                 type="button"
                 className={styles.addToCartBtn}
-                onClick={() => {
+                onClick={async () => {
+                  trackFbEvent("AddToCart", {
+                    content_ids: [product.sku],
+                    content_name: product.title,
+                    content_type: "product",
+                    value: numericPrice * qty,
+                    currency: "BDT",
+                  });
+                  await fetch("/api/cart", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      slug: product.slug,
+                      size: selectedSize,
+                      quantity: qty,
+                    }),
+                  });
+                  await refreshCart();
                   setAddedToCart(true);
                   setTimeout(() => setAddedToCart(false), 2500);
                 }}
