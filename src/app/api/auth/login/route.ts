@@ -22,8 +22,16 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { phone, password } = parsed.data;
-    const user = await prisma.user.findUnique({ where: { phone } });
+    const rawPhone = parsed.data.phone.trim().replace(/^\+/, "");
+    const normalizedPhone = rawPhone.startsWith("01")
+      ? `88${rawPhone}`
+      : rawPhone;
+    const { password } = parsed.data;
+    const user = await prisma.user.findFirst({
+      where: {
+        OR: [{ phone: normalizedPhone }, { phone: rawPhone }],
+      },
+    });
 
     if (!user || !user.passwordHash) {
       return NextResponse.json(

@@ -22,7 +22,9 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { name, phone, email, password } = parsed.data;
+    const { name, email, password } = parsed.data;
+    const rawPhone = parsed.data.phone.trim().replace(/^\+/, "");
+    const phone = rawPhone.startsWith("01") ? `88${rawPhone}` : rawPhone;
     const existing = await prisma.user.findUnique({ where: { phone } });
     if (existing) {
       return NextResponse.json(
