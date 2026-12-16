@@ -13,6 +13,7 @@ import {
   Menu,
   X,
   Upload,
+  Eye,
 } from "lucide-react";
 import { CyosLogo } from "@/components/CyosLogo";
 import { useStore } from "@/components/StoreContext";
@@ -36,11 +37,22 @@ interface AdminOrder {
   customerName: string;
   customerPhone: string;
   district: string;
+  address: string;
+  subtotalBdt: number;
+  deliveryBdt: number;
+  discountBdt: number;
   totalBdt: number;
   paymentMethod: string;
   paymentStatus: string;
   status: string;
-  items: { id: string; title: string; size: string; quantity: number }[];
+  createdAt: string;
+  items: {
+    id: string;
+    title: string;
+    size: string;
+    quantity: number;
+    priceBdt: number;
+  }[];
 }
 
 interface AdminCategory {
@@ -90,10 +102,26 @@ function compressImageToDataUrl(file: File): Promise<string> {
   });
 }
 
+function getStatusClass(status: string) {
+  switch (status) {
+    case "confirmed":
+      return styles.statusConfirmed;
+    case "shipped":
+      return styles.statusShipped;
+    case "delivered":
+      return styles.statusDelivered;
+    case "cancelled":
+      return styles.statusCancelled;
+    default:
+      return styles.statusPending;
+  }
+}
+
 export default function AdminDashboardPage() {
   const { user, refreshUser } = useStore();
   const [activeTab, setActiveTab] = useState<AdminTab>("dashboard");
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [selectedOrder, setSelectedOrder] = useState<AdminOrder | null>(null);
 
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
@@ -270,6 +298,9 @@ export default function AdminDashboardPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ orderId, status }),
     });
+    setSelectedOrder((prev) =>
+      prev && prev.id === orderId ? { ...prev, status } : prev
+    );
     await loadAdminData();
   };
 
@@ -562,6 +593,7 @@ export default function AdminDashboardPage() {
                           <th>Customer</th>
                           <th>Total</th>
                           <th>Status</th>
+                          <th>Action</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -575,9 +607,23 @@ export default function AdminDashboardPage() {
                             </td>
                             <td>৳ {ord.totalBdt.toLocaleString()}</td>
                             <td>
-                              <span className={styles.statusBadge}>
+                              <span
+                                className={`${styles.statusBadge} ${getStatusClass(
+                                  ord.status
+                                )}`}
+                              >
                                 {ord.status}
                               </span>
+                            </td>
+                            <td>
+                              <button
+                                type="button"
+                                className={styles.viewBtn}
+                                onClick={() => setSelectedOrder(ord)}
+                              >
+                                <Eye size={13} />
+                                <span>View</span>
+                              </button>
                             </td>
                           </tr>
                         ))}
@@ -606,6 +652,7 @@ export default function AdminDashboardPage() {
                           <th>Total</th>
                           <th>Payment</th>
                           <th>Status</th>
+                          <th>View</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -639,7 +686,9 @@ export default function AdminDashboardPage() {
                                 onChange={(e) =>
                                   handleOrderStatus(ord.id, e.target.value)
                                 }
-                                className={styles.select}
+                                className={`${styles.statusSelect} ${getStatusClass(
+                                  ord.status
+                                )}`}
                               >
                                 <option value="pending">pending</option>
                                 <option value="confirmed">confirmed</option>
@@ -647,6 +696,16 @@ export default function AdminDashboardPage() {
                                 <option value="delivered">delivered</option>
                                 <option value="cancelled">cancelled</option>
                               </select>
+                            </td>
+                            <td>
+                              <button
+                                type="button"
+                                className={styles.viewBtn}
+                                onClick={() => setSelectedOrder(ord)}
+                              >
+                                <Eye size={13} />
+                                <span>View</span>
+                              </button>
                             </td>
                           </tr>
                         ))}
@@ -1058,6 +1117,126 @@ export default function AdminDashboardPage() {
               </>
             )}
           </main>
+        </div>
+      )}
+
+      {/* Order View Modal */}
+      {selectedOrder && (
+        <div
+          className={styles.modalBackdrop}
+          onClick={() => setSelectedOrder(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Order Details"
+        >
+          <div
+            className={styles.modalCard}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className={styles.modalHeader}>
+              <div>
+                <h2 style={{ fontSize: 18, fontWeight: 800 }}>
+                  Order {selectedOrder.orderNumber}
+                </h2>
+                <p style={{ fontSize: 12, color: "#646970", marginTop: 2 }}>
+                  Placed:{" "}
+                  {selectedOrder.createdAt
+                    ? new Date(selectedOrder.createdAt).toLocaleString()
+                    : "Recent"}
+                </p>
+              </div>
+              <button
+                type="button"
+                className={styles.modalCloseBtn}
+                onClick={() => setSelectedOrder(null)}
+                aria-label="Close order details"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className={styles.modalGrid}>
+              <div>
+                <p style={{ fontWeight: 700, marginBottom: 4 }}>Customer Info</p>
+                <p>{selectedOrder.customerName}</p>
+                <p>{selectedOrder.customerPhone}</p>
+                <p>
+                  {selectedOrder.address}, {selectedOrder.district}
+                </p>
+              </div>
+
+              <div>
+                <p style={{ fontWeight: 700, marginBottom: 4 }}>
+                  Payment &amp; Status
+                </p>
+                <p>
+                  Method: <strong>{selectedOrder.paymentMethod}</strong> (
+                  {selectedOrder.paymentStatus})
+                </p>
+                <div style={{ marginTop: 8 }}>
+                  <select
+                    value={selectedOrder.status}
+                    onChange={(e) =>
+                      handleOrderStatus(selectedOrder.id, e.target.value)
+                    }
+                    className={`${styles.statusSelect} ${getStatusClass(
+                      selectedOrder.status
+                    )}`}
+                  >
+                    <option value="pending">pending</option>
+                    <option value="confirmed">confirmed</option>
+                    <option value="shipped">shipped</option>
+                    <option value="delivered">delivered</option>
+                    <option value="cancelled">cancelled</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div className={styles.tableWrap}>
+              <table className={styles.table}>
+                <thead>
+                  <tr>
+                    <th>Product</th>
+                    <th>Size</th>
+                    <th>Qty</th>
+                    <th>Unit Price</th>
+                    <th>Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {selectedOrder.items.map((item) => (
+                    <tr key={item.id}>
+                      <td>{item.title}</td>
+                      <td>{item.size}</td>
+                      <td>{item.quantity}</td>
+                      <td>৳ {item.priceBdt.toLocaleString()}</td>
+                      <td>
+                        ৳ {(item.priceBdt * item.quantity).toLocaleString()}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className={styles.modalTotals}>
+              <span>
+                Subtotal: ৳ {selectedOrder.subtotalBdt.toLocaleString()}
+              </span>
+              <span>
+                Delivery: ৳ {selectedOrder.deliveryBdt.toLocaleString()}
+              </span>
+              {selectedOrder.discountBdt > 0 && (
+                <span>
+                  Discount: - ৳ {selectedOrder.discountBdt.toLocaleString()}
+                </span>
+              )}
+              <strong style={{ fontSize: 16 }}>
+                Grand Total: ৳ {selectedOrder.totalBdt.toLocaleString()}
+              </strong>
+            </div>
+          </div>
         </div>
       )}
     </div>
