@@ -172,7 +172,15 @@ export function Footer() {
         </div>
 
         <div className={styles.copyrightBar}>
-          COPYRIGHT ©2023 CYOS. ALL RIGHTS RESERVED
+          COPYRIGHT ©2026 CYOS. ALL RIGHTS RESERVED. | MANAGED BY{" "}
+          <a
+            href="https://cynlex.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{ textDecoration: "underline", fontWeight: 700 }}
+          >
+            CYNLEX
+          </a>
         </div>
       </footer>
     </>
