@@ -13,9 +13,7 @@ import styles from "./product.module.css";
 export function ProductDetailClient({ product }: { product: CatalogProduct }) {
   const { refreshCart } = useStore();
   const [selectedImage, setSelectedImage] = useState(0);
-  const [selectedSize, setSelectedSize] = useState(
-    product.sizes[2] ?? product.sizes[0]
-  );
+  const [selectedSize, setSelectedSize] = useState("");
   const [qty, setQty] = useState(1);
   const [copied, setCopied] = useState(false);
   const [addedToCart, setAddedToCart] = useState(false);
@@ -193,33 +191,40 @@ export function ProductDetailClient({ product }: { product: CatalogProduct }) {
                 </select>
               </label>
 
-              <button
-                type="button"
-                className={styles.addToCartBtn}
-                onClick={async () => {
-                  trackFbEvent("AddToCart", {
-                    content_ids: [product.sku],
-                    content_name: product.title,
-                    content_type: "product",
-                    value: numericPrice * qty,
-                    currency: "BDT",
-                  });
-                  await fetch("/api/cart", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                      slug: product.slug,
-                      size: selectedSize,
-                      quantity: qty,
-                    }),
-                  });
-                  await refreshCart();
-                  setAddedToCart(true);
-                  setTimeout(() => setAddedToCart(false), 2500);
-                }}
-              >
-                Add to cart
-              </button>
+              {selectedSize ? (
+                <button
+                  type="button"
+                  className={styles.addToCartBtn}
+                  style={{ background: "var(--cyos-plum)" }}
+                  onClick={async () => {
+                    trackFbEvent("AddToCart", {
+                      content_ids: [product.sku],
+                      content_name: product.title,
+                      content_type: "product",
+                      value: numericPrice * qty,
+                      currency: "BDT",
+                    });
+                    await fetch("/api/cart", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({
+                        slug: product.slug,
+                        size: selectedSize,
+                        quantity: qty,
+                      }),
+                    });
+                    await refreshCart();
+                    setAddedToCart(true);
+                    setTimeout(() => setAddedToCart(false), 2500);
+                  }}
+                >
+                  Add to cart
+                </button>
+              ) : (
+                <span style={{ fontSize: 12.5, color: "#646970", fontWeight: 500 }}>
+                  Select a size to add to bag
+                </span>
+              )}
             </div>
 
             {addedToCart && (

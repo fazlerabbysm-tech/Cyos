@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Trash2 } from "lucide-react";
 import { Header } from "@/components/Header";
@@ -8,48 +8,16 @@ import { Footer } from "@/components/Footer";
 import { useStore } from "@/components/StoreContext";
 import styles from "./cart.module.css";
 
-interface CartProduct {
-  id: string;
-  slug: string;
-  title: string;
-  priceBdt: number;
-  salePriceBdt: number | null;
-  image: string;
-}
-
-interface CartRow {
-  id: string;
-  size: string;
-  quantity: number;
-  product: CartProduct;
-}
-
 export default function CartPage() {
-  const { refreshCart } = useStore();
-  const [items, setItems] = useState<CartRow[]>([]);
-  const [subtotalBdt, setSubtotalBdt] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const { cartItems: items, cartSubtotalBdt: subtotalBdt, refreshCart } =
+    useStore();
   const [voucherCode, setVoucherCode] = useState("");
   const [discountBdt, setDiscountBdt] = useState(0);
   const [voucherMsg, setVoucherMsg] = useState("");
 
-  const loadCart = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await fetch("/api/cart");
-      if (res.ok) {
-        const data = await res.json();
-        setItems(data.items ?? []);
-        setSubtotalBdt(data.subtotalBdt ?? 0);
-      }
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
-    loadCart();
-  }, [loadCart]);
+    refreshCart();
+  }, [refreshCart]);
 
   const updateQty = async (itemId: string, quantity: number) => {
     if (quantity < 1) return;
@@ -58,7 +26,6 @@ export default function CartPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ itemId, quantity }),
     });
-    await loadCart();
     await refreshCart();
   };
 
@@ -66,7 +33,6 @@ export default function CartPage() {
     await fetch(`/api/cart?itemId=${encodeURIComponent(itemId)}`, {
       method: "DELETE",
     });
-    await loadCart();
     await refreshCart();
   };
 
@@ -96,9 +62,7 @@ export default function CartPage() {
       <main className={styles.container}>
         <h1 className={styles.heading}>Shopping Bag</h1>
 
-        {loading ? (
-          <p>Loading your bag...</p>
-        ) : items.length === 0 ? (
+        {items.length === 0 ? (
           <div className={styles.emptyBox}>
             <p>Your CYOS shopping bag is currently empty.</p>
             <Link href="/new-arrival" className={styles.shopLink}>
@@ -126,7 +90,8 @@ export default function CartPage() {
                           {item.product.title}
                         </Link>
                         <p className={styles.itemMeta}>
-                          Size: <strong>{item.size}</strong> · ৳{unit.toLocaleString()} each
+                          Size: <strong>{item.size}</strong> · ৳
+                          {unit.toLocaleString()} each
                         </p>
                       </div>
 
@@ -135,7 +100,9 @@ export default function CartPage() {
                           <button
                             type="button"
                             className={styles.qtyBtn}
-                            onClick={() => updateQty(item.id, item.quantity - 1)}
+                            onClick={() =>
+                              updateQty(item.id, item.quantity - 1)
+                            }
                           >
                             −
                           </button>
@@ -143,7 +110,9 @@ export default function CartPage() {
                           <button
                             type="button"
                             className={styles.qtyBtn}
-                            onClick={() => updateQty(item.id, item.quantity + 1)}
+                            onClick={() =>
+                              updateQty(item.id, item.quantity + 1)
+                            }
                           >
                             +
                           </button>
@@ -205,7 +174,9 @@ export default function CartPage() {
               <Link
                 href={`/checkout${
                   voucherCode && discountBdt > 0
-                    ? `?voucher=${encodeURIComponent(voucherCode.trim().toUpperCase())}`
+                    ? `?voucher=${encodeURIComponent(
+                        voucherCode.trim().toUpperCase()
+                      )}`
                     : ""
                 }`}
                 className={styles.checkoutBtn}

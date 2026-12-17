@@ -19,9 +19,28 @@ export interface AuthUser {
   role: string;
 }
 
+export interface CartProduct {
+  id: string;
+  slug: string;
+  title: string;
+  priceBdt: number;
+  salePriceBdt: number | null;
+  image: string;
+}
+
+export interface CartRow {
+  id: string;
+  size: string;
+  quantity: number;
+  product: CartProduct;
+}
+
 interface StoreContextValue {
   user: AuthUser | null;
   cartCount: number;
+  cartItems: CartRow[];
+  cartSubtotalBdt: number;
+  cartReady: boolean;
   refreshUser: () => Promise<void>;
   refreshCart: () => Promise<void>;
 }
@@ -29,6 +48,9 @@ interface StoreContextValue {
 const StoreContext = createContext<StoreContextValue>({
   user: null,
   cartCount: 0,
+  cartItems: [],
+  cartSubtotalBdt: 0,
+  cartReady: false,
   refreshUser: async () => {},
   refreshCart: async () => {},
 });
@@ -36,10 +58,13 @@ const StoreContext = createContext<StoreContextValue>({
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [cartCount, setCartCount] = useState(0);
+  const [cartItems, setCartItems] = useState<CartRow[]>([]);
+  const [cartSubtotalBdt, setCartSubtotalBdt] = useState(0);
+  const [cartReady, setCartReady] = useState(false);
 
   const refreshUser = useCallback(async () => {
     try {
-      const res = await fetch("/api/auth/me");
+      const res = await fetch("/api/auth/me", { cache: "no-store" });
       if (res.ok) {
         const data = await res.json();
         setUser(data.user ?? null);
@@ -51,13 +76,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const refreshCart = useCallback(async () => {
     try {
-      const res = await fetch("/api/cart");
+      const res = await fetch("/api/cart", { cache: "no-store" });
       if (res.ok) {
         const data = await res.json();
         setCartCount(data.count ?? 0);
+        setCartItems(data.items ?? []);
+        setCartSubtotalBdt(data.subtotalBdt ?? 0);
       }
     } catch {
       // ignore
+    } finally {
+      setCartReady(true);
     }
   }, []);
 
@@ -68,7 +97,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <StoreContext.Provider
-      value={{ user, cartCount, refreshUser, refreshCart }}
+      value={{
+        user,
+        cartCount,
+        cartItems,
+        cartSubtotalBdt,
+        cartReady,
+        refreshUser,
+        refreshCart,
+      }}
     >
       {children}
     </StoreContext.Provider>
