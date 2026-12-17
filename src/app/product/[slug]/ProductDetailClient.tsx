@@ -191,40 +191,45 @@ export function ProductDetailClient({ product }: { product: CatalogProduct }) {
                 </select>
               </label>
 
-              {selectedSize ? (
-                <button
-                  type="button"
-                  className={styles.addToCartBtn}
-                  style={{ background: "var(--cyos-plum)" }}
-                  onClick={async () => {
-                    trackFbEvent("AddToCart", {
-                      content_ids: [product.sku],
-                      content_name: product.title,
-                      content_type: "product",
-                      value: numericPrice * qty,
-                      currency: "BDT",
-                    });
-                    await fetch("/api/cart", {
-                      method: "POST",
-                      headers: { "Content-Type": "application/json" },
-                      body: JSON.stringify({
-                        slug: product.slug,
-                        size: selectedSize,
-                        quantity: qty,
-                      }),
-                    });
-                    await refreshCart();
-                    setAddedToCart(true);
-                    setTimeout(() => setAddedToCart(false), 2500);
-                  }}
-                >
-                  Add to cart
-                </button>
-              ) : (
-                <span style={{ fontSize: 12.5, color: "#646970", fontWeight: 500 }}>
-                  Select a size to add to bag
-                </span>
-              )}
+              <button
+                type="button"
+                disabled={!selectedSize}
+                className={styles.addToCartBtn}
+                style={
+                  selectedSize
+                    ? { background: "var(--cyos-plum)" }
+                    : {
+                        background: "#b5b2b8",
+                        cursor: "not-allowed",
+                        opacity: 0.75,
+                      }
+                }
+                title={selectedSize ? "Add to cart" : "Please select a size first"}
+                onClick={async () => {
+                  if (!selectedSize) return;
+                  trackFbEvent("AddToCart", {
+                    content_ids: [product.sku],
+                    content_name: product.title,
+                    content_type: "product",
+                    value: numericPrice * qty,
+                    currency: "BDT",
+                  });
+                  await fetch("/api/cart", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      slug: product.slug,
+                      size: selectedSize,
+                      quantity: qty,
+                    }),
+                  });
+                  await refreshCart();
+                  setAddedToCart(true);
+                  setTimeout(() => setAddedToCart(false), 2500);
+                }}
+              >
+                Add to cart
+              </button>
             </div>
 
             {addedToCart && (
