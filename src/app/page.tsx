@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
+import { PriceDisplay } from "@/components/PriceDisplay";
 import {
   HERO_SLIDES,
   NEW_ARRIVAL_SLIDES,
@@ -24,16 +25,56 @@ interface HeroSlide {
   image: string;
 }
 
+interface HomeProduct {
+  id: string;
+  title: string;
+  priceBdt: number;
+  salePriceBdt?: number | null;
+  image: string;
+  category: string;
+  collection: string;
+  href: string;
+}
+
+function parsePrice(priceStr: string): number {
+  const cleaned = priceStr.replace(/[^\d.]/g, "");
+  return Math.round(parseFloat(cleaned)) || 1000;
+}
+
+const FALLBACK_ARRIVALS: HomeProduct[] = NEW_ARRIVAL_SLIDES.map((item) => ({
+  id: item.id,
+  title: item.title,
+  priceBdt: parsePrice(item.price),
+  salePriceBdt: null,
+  image: item.image,
+  category: item.category,
+  collection: "new-arrival",
+  href: item.href,
+}));
+
+const FALLBACK_SALES: HomeProduct[] = SALE_PRODUCTS.map((item) => ({
+  id: item.id,
+  title: item.title,
+  priceBdt: parsePrice(item.price),
+  salePriceBdt: null,
+  image: item.image,
+  category: item.category,
+  collection: "sale",
+  href: item.href,
+}));
+
 export default function HomePage() {
   const [heroSlides, setHeroSlides] = useState<HeroSlide[]>(HERO_SLIDES);
   const [heroIndex, setHeroIndex] = useState(0);
+  const [newArrivals, setNewArrivals] = useState<HomeProduct[]>(FALLBACK_ARRIVALS);
+  const [saleItems, setSaleItems] = useState<HomeProduct[]>(FALLBACK_SALES);
   const [arrivalIndex, setArrivalIndex] = useState(0);
   const [activeCategoryTab, setActiveCategoryTab] = useState<string>("women");
   const [categoryOffset, setCategoryOffset] = useState(0);
   const [saleOffset, setSaleOffset] = useState(0);
 
   useEffect(() => {
-    fetch("/api/banners")
+    fetch("/api/banners", { cache: "no-store" })
       .then((r) => r.json())
       .then((data) => {
         if (Array.isArray(data.banners) && data.banners.length > 0) {
@@ -42,11 +83,65 @@ export default function HomePage() {
         }
       })
       .catch(() => {});
+
+    fetch("/api/products?limit=50", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((data) => {
+        if (!Array.isArray(data.products) || data.products.length === 0) return;
+        const mapped: HomeProduct[] = data.products.map(
+          (p: {
+            id: string;
+            slug: string;
+            title: string;
+            priceBdt: number;
+            salePriceBdt: number | null;
+            image: string;
+            category: string;
+            collection: string;
+          }) => ({
+            id: p.id,
+            title: p.title,
+            priceBdt: p.priceBdt,
+            salePriceBdt: p.salePriceBdt,
+            image: p.image,
+            category: p.category,
+            collection: p.collection,
+            href: `/product/${p.slug}`,
+          })
+        );
+
+        const arrivals = mapped.filter((p) => p.collection === "new-arrival");
+        // Show New Arrivals first, and include latest products so newly added items always appear
+        const mergedArrivals =
+          arrivals.length >= 4
+            ? arrivals
+            : [...arrivals, ...mapped.filter((p) => p.collection !== "new-arrival")];
+        if (mergedArrivals.length > 0) {
+          setNewArrivals(mergedArrivals);
+          setArrivalIndex(0);
+        }
+
+        const sales = mapped.filter(
+          (p) => p.collection === "sale" || (p.salePriceBdt && p.salePriceBdt < p.priceBdt)
+        );
+        if (sales.length > 0) {
+          setSaleItems(sales);
+          setSaleOffset(0);
+        }
+      })
+      .catch(() => {});
   }, []);
 
   const currentHero = heroSlides[heroIndex] ?? heroSlides[0];
-  const currentArrival = NEW_ARRIVAL_SLIDES[arrivalIndex];
+  const currentArrival = newArrivals[arrivalIndex % newArrivals.length] ?? newArrivals[0];
   const categoryTiles = CATEGORY_TILES_BY_TAB[activeCategoryTab] || [];
+
+  const visibleDesktopArrivals =
+    newArrivals.length <= 4
+      ? newArrivals
+      : [0, 1, 2, 3].map(
+          (offset) => newArrivals[(arrivalIndex + offset) % newArrivals.length]
+        );
 
   const handleCategoryTabChange = (tabId: string) => {
     setActiveCategoryTab(tabId);
@@ -62,17 +157,20 @@ export default function HomePage() {
           categoryTiles[(categoryOffset + 2) % categoryTiles.length],
         ];
 
-  const rotatedSaleProducts = [
-    ...SALE_PRODUCTS.slice(saleOffset),
-    ...SALE_PRODUCTS.slice(0, saleOffset),
-  ];
+  const rotatedSaleProducts =
+    saleItems.length === 0
+      ? []
+      : [
+          ...saleItems.slice(saleOffset),
+          ...saleItems.slice(0, saleOffset),
+        ].slice(0, 6);
 
   return (
     <>
       <Header />
 
       <main className={styles.main}>
-        {/* 1. Hero Banner */}
+        {/* 1. Hero Banner (1440 x 550) */}
         <section className={styles.heroSection} aria-label="Featured Promotion">
           <div className={styles.heroFrame}>
             <img
@@ -110,13 +208,13 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* 2. NEW ARRIVAL */}
+        {/* 2. NEW ARRIVAL (Interactive Carousel on Mobile & Desktop) */}
         <section className={styles.section} aria-labelledby="new-arrival-heading">
           <h2 id="new-arrival-heading" className={styles.sectionTitle}>
             NEW ARRIVAL
           </h2>
 
-          {/* Mobile Single Showcase Carousel (Front_Page.png) */}
+          {/* Mobile Single Showcase Carousel */}
           <div className={styles.newArrivalMobile}>
             <button
               type="button"
@@ -124,7 +222,7 @@ export default function HomePage() {
               aria-label="Previous new arrival"
               onClick={() =>
                 setArrivalIndex((prev) =>
-                  prev === 0 ? NEW_ARRIVAL_SLIDES.length - 1 : prev - 1
+                  prev === 0 ? newArrivals.length - 1 : prev - 1
                 )
               }
             >
@@ -144,32 +242,64 @@ export default function HomePage() {
               className={`${styles.carouselArrow} ${styles.arrowRight}`}
               aria-label="Next new arrival"
               onClick={() =>
-                setArrivalIndex((prev) => (prev + 1) % NEW_ARRIVAL_SLIDES.length)
+                setArrivalIndex((prev) => (prev + 1) % newArrivals.length)
               }
             >
               <ChevronRight size={16} />
             </button>
           </div>
 
-          {/* Desktop 4-column Grid */}
-          <div className={styles.newArrivalDesktopGrid}>
-            {NEW_ARRIVAL_SLIDES.map((item) => (
-              <Link
-                key={item.id}
-                href={item.href}
-                className={styles.desktopArrivalCard}
-              >
-                <div className={styles.productImgWrap}>
-                  <img
-                    src={item.image}
-                    alt={item.title}
-                    className={styles.productImg}
-                  />
-                </div>
-                <span className={styles.productTitle}>{item.title}</span>
-                <span className={styles.productPrice}>{item.price}</span>
-              </Link>
-            ))}
+          {/* Desktop 4-Card Interactive Carousel */}
+          <div className={styles.newArrivalDesktopWrap}>
+            <button
+              type="button"
+              className={`${styles.carouselArrow} ${styles.arrowLeft}`}
+              aria-label="Previous new arrivals"
+              onClick={() =>
+                setArrivalIndex((prev) =>
+                  prev === 0 ? newArrivals.length - 1 : prev - 1
+                )
+              }
+            >
+              <ChevronLeft size={18} />
+            </button>
+
+            <div className={styles.newArrivalDesktopGrid}>
+              {visibleDesktopArrivals.map((item) => (
+                <Link
+                  key={item.id}
+                  href={item.href}
+                  className={styles.desktopArrivalCard}
+                >
+                  <div className={styles.productImgWrap}>
+                    <img
+                      src={item.image}
+                      alt={item.title}
+                      className={styles.productImg}
+                    />
+                  </div>
+                  <span className={styles.productTitle}>{item.title}</span>
+                  <div style={{ marginTop: 2 }}>
+                    <PriceDisplay
+                      priceBdt={item.priceBdt}
+                      salePriceBdt={item.salePriceBdt}
+                      size="md"
+                    />
+                  </div>
+                </Link>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              className={`${styles.carouselArrow} ${styles.arrowRight}`}
+              aria-label="Next new arrivals"
+              onClick={() =>
+                setArrivalIndex((prev) => (prev + 1) % newArrivals.length)
+              }
+            >
+              <ChevronRight size={18} />
+            </button>
           </div>
         </section>
 
@@ -255,7 +385,7 @@ export default function HomePage() {
               aria-label="Previous sale items"
               onClick={() =>
                 setSaleOffset((prev) =>
-                  prev === 0 ? SALE_PRODUCTS.length - 1 : prev - 1
+                  prev === 0 ? Math.max(saleItems.length - 1, 0) : prev - 1
                 )
               }
             >
@@ -277,7 +407,13 @@ export default function HomePage() {
                     />
                   </div>
                   <span className={styles.productTitle}>{product.title}</span>
-                  <span className={styles.productPrice}>{product.price}</span>
+                  <div style={{ marginTop: 2 }}>
+                    <PriceDisplay
+                      priceBdt={product.priceBdt}
+                      salePriceBdt={product.salePriceBdt}
+                      size="md"
+                    />
+                  </div>
                 </Link>
               ))}
             </div>
@@ -287,7 +423,9 @@ export default function HomePage() {
               className={`${styles.carouselArrow} ${styles.arrowRight}`}
               aria-label="Next sale items"
               onClick={() =>
-                setSaleOffset((prev) => (prev + 1) % SALE_PRODUCTS.length)
+                setSaleOffset((prev) =>
+                  saleItems.length ? (prev + 1) % saleItems.length : 0
+                )
               }
             >
               <ChevronRight size={16} />
@@ -297,25 +435,6 @@ export default function HomePage() {
           <div className={styles.seeAllWrap}>
             <Link href="/sale" className={styles.seeAllBtn}>
               See All
-            </Link>
-          </div>
-        </section>
-
-        {/* 5. Kid's Collection Banner */}
-        <section className={styles.kidsBanner} aria-label="Kid's Collection">
-          <img
-            src="/images/kids-banner.jpg"
-            alt="Kid's Collection"
-            className={styles.kidsBannerImg}
-          />
-          <div className={styles.kidsBannerOverlay} />
-          <div className={styles.kidsBannerContent}>
-            <h2 className={styles.kidsTitle}>
-              <span className={styles.kidsTitleLine}>Kid&apos;s</span>
-              <span className={styles.kidsTitleLine}>Collection</span>
-            </h2>
-            <Link href="/kids" className={styles.kidsShopBtn}>
-              SHOP NOW
             </Link>
           </div>
         </section>

@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Search } from "lucide-react";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
+import { PriceDisplay } from "@/components/PriceDisplay";
 
 interface SearchProduct {
   id: string;
@@ -187,9 +188,13 @@ function SearchResultsInner() {
                 />
               </div>
               <span style={{ fontSize: 12.5, fontWeight: 700 }}>{item.title}</span>
-              <span style={{ fontSize: 12, color: "#555", marginTop: 3 }}>
-                ৳ {(item.salePriceBdt ?? item.priceBdt).toLocaleString()}
-              </span>
+              <div style={{ marginTop: 3 }}>
+                <PriceDisplay
+                  priceBdt={item.priceBdt}
+                  salePriceBdt={item.salePriceBdt}
+                  size="sm"
+                />
+              </div>
             </Link>
           ))}
         </div>

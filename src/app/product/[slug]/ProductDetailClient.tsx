@@ -8,6 +8,7 @@ import { Footer } from "@/components/Footer";
 import { CATALOG_PRODUCTS, CatalogProduct } from "@/data/catalog";
 import { trackFbEvent } from "@/lib/fbpixel";
 import { useStore } from "@/components/StoreContext";
+import { PriceDisplay } from "@/components/PriceDisplay";
 import styles from "./product.module.css";
 
 export function ProductDetailClient({ product }: { product: CatalogProduct }) {
@@ -114,7 +115,11 @@ export function ProductDetailClient({ product }: { product: CatalogProduct }) {
             <h1 className={styles.title}>{product.title}</h1>
 
             <div className={styles.priceRow}>
-              <span className={styles.price}>{product.price}</span>
+              <PriceDisplay
+                priceBdt={product.priceBdt ?? numericPrice}
+                salePriceBdt={product.salePriceBdt}
+                size="lg"
+              />
               <span className={styles.vatNote}>
                 {product.priceNote ?? "(Incl. VAT)"}
               </span>

@@ -156,6 +156,7 @@
   transform: scale(1.03);
 }
 
+.newArrivalDesktopWrap,
 .newArrivalDesktopGrid {
   display: none;
 }
@@ -365,109 +366,44 @@
   color: #ffffff;
 }
 
-/* 5. Kid's Collection Banner */
-.kidsBanner {
-  position: relative;
-  width: 100%;
-  min-height: 220px;
-  margin-top: 24px;
-  background: var(--cyos-plum);
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.kidsBannerImg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 20%;
-  opacity: 0.35;
-}
-
-.kidsBannerOverlay {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(
-    circle at center,
-    rgba(59, 30, 77, 0.72) 0%,
-    rgba(42, 18, 57, 0.9) 100%
-  );
-}
-
-.kidsBannerContent {
-  position: relative;
-  z-index: 2;
-  text-align: center;
-  padding: 36px 20px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-}
-
-.kidsTitle {
-  font-family: var(--font-script), Georgia, serif;
-  font-style: italic;
-  color: #ffffff;
-  font-size: 38px;
-  line-height: 1.02;
-  font-weight: 600;
-}
-
-.kidsTitleLine {
-  display: block;
-}
-
-.kidsShopBtn {
-  background: #ffffff;
-  color: var(--cyos-text);
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  padding: 9px 22px;
-  text-transform: uppercase;
-  transition: transform 0.2s ease, background 0.2s ease;
-}
-
-.kidsShopBtn:hover {
-  transform: translateY(-1px);
-  background: var(--cyos-peach);
-}
-
 /* Responsive Tablet & Desktop Enhancements */
 @media (min-width: 768px) {
+  .heroSection {
+    max-width: 1440px;
+    margin: 0 auto;
+  }
+
   .heroFrame {
-    min-height: 400px;
+    width: 100%;
+    aspect-ratio: 1440 / 550;
+    min-height: 380px;
+    max-height: 550px;
   }
 
   .heroContent {
-    padding: 48px 48px;
+    padding: 56px 64px;
   }
 
   .heroPrefix {
-    font-size: 15px;
+    font-size: 16px;
   }
 
   .heroPercent {
-    font-size: 84px;
+    font-size: 92px;
   }
 
   .heroDiscount {
-    font-size: 40px;
+    font-size: 44px;
   }
 
   .heroCtaText {
-    font-size: 20px;
-    margin-top: 10px;
+    font-size: 22px;
+    margin-top: 12px;
   }
 
   .heroMeta {
     font-size: 12px;
-    margin-top: 20px;
+    margin-top: 22px;
   }
 
   .section {
@@ -483,13 +419,17 @@
     display: none;
   }
 
+  .newArrivalDesktopWrap {
+    position: relative;
+    max-width: 1260px;
+    margin: 0 auto;
+    padding: 0 42px;
+  }
+
   .newArrivalDesktopGrid {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     gap: 20px;
-    max-width: 1200px;
-    margin: 0 auto;
-    padding: 0 32px;
   }
 
   .desktopArrivalCard {
@@ -518,18 +458,5 @@
   .productTitle,
   .productPrice {
     font-size: 13px;
-  }
-
-  .kidsBanner {
-    min-height: 340px;
-    margin-top: 40px;
-  }
-
-  .kidsBannerImg {
-    opacity: 0.55;
-  }
-
-  .kidsTitle {
-    font-size: 56px;
   }
 }

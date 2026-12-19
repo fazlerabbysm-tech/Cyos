@@ -2,6 +2,8 @@ export interface CatalogProduct {
   slug: string;
   title: string;
   price: string;
+  priceBdt?: number;
+  salePriceBdt?: number | null;
   priceNote?: string;
   sizeLabel?: string;
   sku: string;

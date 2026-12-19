@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Heart } from "lucide-react";
 import { Header } from "./Header";
 import { Footer } from "./Footer";
+import { PriceDisplay } from "./PriceDisplay";
 import { CatalogProduct } from "@/data/catalog";
 import styles from "./CollectionPage.module.css";
 
@@ -39,7 +40,7 @@ export function CollectionPage({
       ? `/api/products?q=${encodeURIComponent(q)}`
       : `/api/products`;
 
-    fetch(url)
+    fetch(url, { cache: "no-store" })
       .then((r) => r.json())
       .then((data) => {
         if (Array.isArray(data.products) && data.products.length > 0) {
@@ -61,6 +62,8 @@ export function CollectionPage({
                 slug: p.slug,
                 title: p.title,
                 price: `৳ ${(p.salePriceBdt ?? p.priceBdt).toLocaleString()}`,
+                priceBdt: p.priceBdt,
+                salePriceBdt: p.salePriceBdt,
                 sku: p.sku,
                 color: p.color,
                 category: p.category,
@@ -188,7 +191,16 @@ export function CollectionPage({
                       <Heart size={16} fill={wished ? "currentColor" : "none"} />
                     </button>
                   </div>
-                  <span className={styles.cardPrice}>{item.price}</span>
+                  <div style={{ marginTop: 4 }}>
+                    <PriceDisplay
+                      priceBdt={
+                        item.priceBdt ??
+                        (Math.round(parseFloat(item.price.replace(/[^\d.]/g, ""))) || 1000)
+                      }
+                      salePriceBdt={item.salePriceBdt}
+                      size="sm"
+                    />
+                  </div>
                 </article>
               );
             })}

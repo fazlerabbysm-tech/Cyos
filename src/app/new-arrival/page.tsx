@@ -5,13 +5,15 @@ import Link from "next/link";
 import { Heart } from "lucide-react";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
+import { PriceDisplay } from "@/components/PriceDisplay";
 import { CATALOG_PRODUCTS } from "@/data/catalog";
 import styles from "./new-arrival.module.css";
 
 interface DisplayItem {
   slug: string;
   title: string;
-  price: string;
+  priceBdt: number;
+  salePriceBdt?: number | null;
   image: string;
 }
 
@@ -20,7 +22,8 @@ const FALLBACK_ITEMS: DisplayItem[] = CATALOG_PRODUCTS.filter(
 ).map((p) => ({
   slug: p.slug,
   title: p.title,
-  price: p.price,
+  priceBdt: Math.round(parseFloat(p.price.replace(/[^\d.]/g, ""))) || 1000,
+  salePriceBdt: null,
   image: p.image,
 }));
 
@@ -29,7 +32,7 @@ export default function NewArrivalPage() {
   const [wishlist, setWishlist] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
-    fetch("/api/products?collection=new-arrival")
+    fetch("/api/products?collection=new-arrival", { cache: "no-store" })
       .then((r) => r.json())
       .then((data) => {
         if (Array.isArray(data.products) && data.products.length > 0) {
@@ -44,7 +47,8 @@ export default function NewArrivalPage() {
               }) => ({
                 slug: p.slug,
                 title: p.title,
-                price: `৳ ${(p.salePriceBdt ?? p.priceBdt).toLocaleString()}`,
+                priceBdt: p.priceBdt,
+                salePriceBdt: p.salePriceBdt,
                 image: p.image,
               })
             )
@@ -109,7 +113,13 @@ export default function NewArrivalPage() {
                       <Heart size={16} fill={wished ? "currentColor" : "none"} />
                     </button>
                   </div>
-                  <span className={styles.cardPrice}>{item.price}</span>
+                  <div style={{ marginTop: 4 }}>
+                    <PriceDisplay
+                      priceBdt={item.priceBdt}
+                      salePriceBdt={item.salePriceBdt}
+                      size="sm"
+                    />
+                  </div>
                 </article>
               );
             })}

@@ -4,13 +4,15 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
+import { PriceDisplay } from "@/components/PriceDisplay";
 import { CATALOG_PRODUCTS } from "@/data/catalog";
 import styles from "./sale.module.css";
 
 interface SaleItem {
   slug: string;
   title: string;
-  price: string;
+  priceBdt: number;
+  salePriceBdt?: number | null;
   sizeLabel: string;
   image: string;
 }
@@ -20,7 +22,8 @@ const FALLBACK_SALE: SaleItem[] = CATALOG_PRODUCTS.filter(
 ).map((p) => ({
   slug: p.slug,
   title: p.title,
-  price: p.price,
+  priceBdt: Math.round(parseFloat(p.price.replace(/[^\d.]/g, ""))) || 1000,
+  salePriceBdt: null,
   sizeLabel: p.sizeLabel ?? "Size : S-M-L-XL",
   image: p.image,
 }));
@@ -29,7 +32,7 @@ export default function SalePage() {
   const [items, setItems] = useState<SaleItem[]>(FALLBACK_SALE);
 
   useEffect(() => {
-    fetch("/api/products?collection=sale")
+    fetch("/api/products?collection=sale", { cache: "no-store" })
       .then((r) => r.json())
       .then((data) => {
         if (Array.isArray(data.products) && data.products.length > 0) {
@@ -45,7 +48,8 @@ export default function SalePage() {
               }) => ({
                 slug: p.slug,
                 title: p.title,
-                price: `৳ ${(p.salePriceBdt ?? p.priceBdt).toLocaleString()}`,
+                priceBdt: p.priceBdt,
+                salePriceBdt: p.salePriceBdt,
                 sizeLabel: p.variants?.length
                   ? `Size : ${p.variants.map((v) => v.size).join("-")}`
                   : "Size : S-M-L-XL",
@@ -98,9 +102,14 @@ export default function SalePage() {
                   />
                 </Link>
                 <h2 className={styles.cardTitle}>{item.title}</h2>
-                <p className={styles.cardMeta}>
-                  {item.price} / {item.sizeLabel}
-                </p>
+                <div style={{ marginTop: 4 }}>
+                  <PriceDisplay
+                    priceBdt={item.priceBdt}
+                    salePriceBdt={item.salePriceBdt}
+                    size="sm"
+                  />
+                </div>
+                <p className={styles.cardMeta}>{item.sizeLabel}</p>
                 <Link href={`/product/${item.slug}`} className={styles.shopBtn}>
                   SHOP NOW
                 </Link>

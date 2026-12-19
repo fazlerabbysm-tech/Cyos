@@ -20,17 +20,6 @@ export function Footer() {
 
   return (
     <>
-      {/* Payment Methods Strip */}
-      <section className={styles.paymentSection} aria-label="Payment Methods">
-        <div className={styles.paymentInner}>
-          <img
-            src="/images/payment-methods.png"
-            alt="Pay With Visa, Mastercard, American Express, bKash, Nagad, Rocket, Upay, SSLCommerz and Bangladeshi Banks"
-            className={styles.paymentBannerImg}
-          />
-        </div>
-      </section>
-
       {/* Deep Purple Footer */}
       <footer className={styles.footer}>
         <div className={styles.footerMain}>

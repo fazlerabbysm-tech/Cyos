@@ -29,6 +29,8 @@ async function ProductLoader({ params }: { params: Promise<{ slug: string }> }) 
       slug: dbProduct.slug,
       title: dbProduct.title,
       price: `৳ ${(dbProduct.salePriceBdt ?? dbProduct.priceBdt).toLocaleString()}`,
+      priceBdt: dbProduct.priceBdt,
+      salePriceBdt: dbProduct.salePriceBdt,
       priceNote: "(Incl. VAT)",
       sku: dbProduct.sku,
       color: dbProduct.color,
