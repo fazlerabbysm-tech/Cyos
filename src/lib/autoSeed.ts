@@ -61,7 +61,6 @@ export async function ensureSeeded() {
         "Women / Kimono",
         "Men / Panjabi",
         "Men / Shirt",
-        "Kids / Festive",
         "Bags",
         "Jewellery",
       ];

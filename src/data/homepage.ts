@@ -16,18 +16,23 @@ export interface CategoryTile {
 
 export const DESKTOP_NAV_LINKS = [
   { label: "SALE", href: "/sale", highlight: true },
+  { label: "NEW ARRIVAL", href: "/new-arrival" },
   { label: "WOMEN", href: "/women" },
   { label: "MEN", href: "/men" },
   { label: "BAGS", href: "/women" },
   { label: "SHOES", href: "/women" },
   { label: "BEAUTY", href: "/women" },
-  { label: "KIDS", href: "/kids" },
   { label: "JEWELLERY & WATCHES", href: "/women" },
   { label: "GIFTS", href: "/women" },
   { label: "BRANDS", href: "/new-arrival" },
 ];
 
 export const MOBILE_DRAWER_ITEMS = [
+  {
+    label: "New Arrival",
+    href: "/new-arrival",
+    subItems: ["Latest Drops", "Festive Kameez", "Printed Shrugs"],
+  },
   {
     label: "Puja '23",
     href: "/new-arrival",
@@ -47,16 +52,6 @@ export const MOBILE_DRAWER_ITEMS = [
     label: "Men",
     href: "/men",
     subItems: ["Panjabi", "Polo T-Shirt", "Casual Shirts"],
-  },
-  {
-    label: "Teen",
-    href: "/kids",
-    subItems: ["Tops & Tunics", "Casual Wear"],
-  },
-  {
-    label: "Kids",
-    href: "/kids",
-    subItems: ["Girls Collection", "Boys Collection", "Festive Kids"],
   },
   {
     label: "9 to 9",

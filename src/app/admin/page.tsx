@@ -97,7 +97,6 @@ const COLLECTIONS = [
   { key: "sale", label: "Sale" },
   { key: "women", label: "Women" },
   { key: "men", label: "Men" },
-  { key: "kids", label: "Kids" },
 ] as const;
 
 function compressImageToDataUrl(file: File): Promise<string> {
@@ -191,7 +190,7 @@ export default function AdminDashboardPage() {
   const [color, setColor] = useState("Multi");
   const [category, setCategory] = useState("");
   const [collection, setCollection] = useState<
-    "new-arrival" | "sale" | "women" | "men" | "kids"
+    "new-arrival" | "sale" | "women" | "men"
   >("new-arrival");
   const [image, setImage] = useState("");
   const [uploadedFileName, setUploadedFileName] = useState("");
@@ -208,7 +207,7 @@ export default function AdminDashboardPage() {
   const [editColor, setEditColor] = useState("");
   const [editCategory, setEditCategory] = useState("");
   const [editCollection, setEditCollection] = useState<
-    "new-arrival" | "sale" | "women" | "men" | "kids"
+    "new-arrival" | "sale" | "women" | "men"
   >("new-arrival");
   const [editImage, setEditImage] = useState("");
   const [editDescription, setEditDescription] = useState("");
@@ -336,7 +335,7 @@ export default function AdminDashboardPage() {
     setEditColor(p.color);
     setEditCategory(p.category);
     setEditCollection(
-      p.collection as "new-arrival" | "sale" | "women" | "men" | "kids"
+      p.collection as "new-arrival" | "sale" | "women" | "men"
     );
     setEditImage(p.image);
     setEditDescription(p.description || "");
@@ -1168,7 +1167,6 @@ export default function AdminDashboardPage() {
                                 | "sale"
                                 | "women"
                                 | "men"
-                                | "kids"
                             )
                           }
                           className={styles.select}
@@ -1489,7 +1487,6 @@ export default function AdminDashboardPage() {
                           <option value="/new-arrival">New Arrival (/new-arrival)</option>
                           <option value="/women">Women (/women)</option>
                           <option value="/men">Men (/men)</option>
-                          <option value="/kids">Kids (/kids)</option>
                         </select>
                       </div>
                     </div>
@@ -1901,7 +1898,6 @@ export default function AdminDashboardPage() {
                           | "sale"
                           | "women"
                           | "men"
-                          | "kids"
                       )
                     }
                     className={styles.select}

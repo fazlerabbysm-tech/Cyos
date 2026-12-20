@@ -13,10 +13,6 @@ const DEFAULT_HIERARCHY: { parent: string; children: string[] }[] = [
     children: ["Panjabi", "Polo T-Shirt", "Casual Shirt"],
   },
   {
-    parent: "Kids",
-    children: ["Girls Wear", "Boys Wear", "Festive Kids"],
-  },
-  {
     parent: "Bags",
     children: ["Tote Bags", "Clutches"],
   },

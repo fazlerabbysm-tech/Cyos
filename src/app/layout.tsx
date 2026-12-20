@@ -26,7 +26,7 @@ const cormorant = Cormorant_Garamond({
 export const metadata: Metadata = {
   title: "CYOS — Create Your Own Style | Online Fashion Brand in Bangladesh",
   description:
-    "CYOS, the leading online fashion brand in Bangladesh, offering trendy and effortless style for men, women, teenagers, and kids.",
+    "CYOS, the leading online fashion brand in Bangladesh, offering trendy and effortless style for men and women.",
 };
 
 export default function RootLayout({

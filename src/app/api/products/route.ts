@@ -17,7 +17,7 @@ export async function GET(req: NextRequest) {
     };
 
     if (collection) {
-      where.collection = collection;
+      where.collection = { equals: collection, mode: "insensitive" };
     }
 
     if (category && category.toLowerCase() !== "all") {

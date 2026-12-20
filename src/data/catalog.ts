@@ -9,7 +9,7 @@ export interface CatalogProduct {
   sku: string;
   color: string;
   category: string;
-  collection: "new-arrival" | "sale" | "women" | "men" | "kids";
+  collection: "new-arrival" | "sale" | "women" | "men";
   image: string;
   gallery: string[];
   sizes: string[];

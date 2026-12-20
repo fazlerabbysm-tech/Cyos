@@ -10,7 +10,7 @@ const ProductPayloadSchema = z.object({
   sku: z.string().min(2),
   color: z.string().min(1),
   category: z.string().min(2),
-  collection: z.enum(["new-arrival", "sale", "women", "men", "kids"]),
+  collection: z.enum(["new-arrival", "sale", "women", "men"]),
   image: z.string().min(1),
   description: z.string().min(5),
   sizes: z.array(z.string().min(1)).min(1),

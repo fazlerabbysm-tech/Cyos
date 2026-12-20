@@ -10,7 +10,7 @@ import { CatalogProduct } from "@/data/catalog";
 import styles from "./CollectionPage.module.css";
 
 interface CollectionPageProps {
-  variant: "women" | "men" | "kids";
+  variant: "women" | "men";
   bannerTitle: string;
   bannerImage: string;
   heading: string;
@@ -81,11 +81,7 @@ export function CollectionPage({
   }, []);
 
   const bannerClass =
-    variant === "women"
-      ? styles.bannerWomen
-      : variant === "men"
-      ? styles.bannerMen
-      : styles.bannerKids;
+    variant === "women" ? styles.bannerWomen : styles.bannerMen;
 
   const filtered = products.filter(
     (p) =>

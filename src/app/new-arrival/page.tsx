@@ -29,13 +29,14 @@ const FALLBACK_ITEMS: DisplayItem[] = CATALOG_PRODUCTS.filter(
 
 export default function NewArrivalPage() {
   const [items, setItems] = useState<DisplayItem[]>(FALLBACK_ITEMS);
+  const [loaded, setLoaded] = useState(false);
   const [wishlist, setWishlist] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
-    fetch("/api/products?collection=new-arrival", { cache: "no-store" })
+    fetch("/api/products?collection=new-arrival&limit=100", { cache: "no-store" })
       .then((r) => r.json())
       .then((data) => {
-        if (Array.isArray(data.products) && data.products.length > 0) {
+        if (Array.isArray(data.products)) {
           setItems(
             data.products.map(
               (p: {
@@ -55,7 +56,8 @@ export default function NewArrivalPage() {
           );
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setLoaded(true));
   }, []);
 
   const toggleWishlist = async (slug: string, key: string) => {
@@ -87,43 +89,64 @@ export default function NewArrivalPage() {
         </div>
 
         <section className={styles.gridSection} aria-label="New Arrival Products">
-          <div className={styles.grid}>
-            {items.map((item, idx) => {
-              const key = `${item.slug}-${idx}`;
-              const wished = !!wishlist[key];
-              return (
-                <article key={key} className={styles.card}>
-                  <Link href={`/product/${item.slug}`} className={styles.imgWrap}>
-                    <img
-                      src={item.image}
-                      alt={item.title}
-                      className={styles.img}
-                    />
-                  </Link>
-                  <div className={styles.cardTopRow}>
-                    <Link href={`/product/${item.slug}`} className={styles.cardTitle}>
-                      {item.title}
+          {loaded && items.length === 0 ? (
+            <div style={{ textAlign: "center", padding: "40px 16px" }}>
+              <p style={{ marginBottom: 14, color: "#555" }}>
+                No new arrival products available right now.
+              </p>
+              <Link
+                href="/women"
+                style={{
+                  background: "#3b1e4d",
+                  color: "#fff",
+                  padding: "10px 22px",
+                  fontSize: 12,
+                  fontWeight: 700,
+                  textTransform: "uppercase",
+                }}
+              >
+                Browse All Products
+              </Link>
+            </div>
+          ) : (
+            <div className={styles.grid}>
+              {items.map((item, idx) => {
+                const key = `${item.slug}-${idx}`;
+                const wished = !!wishlist[key];
+                return (
+                  <article key={key} className={styles.card}>
+                    <Link href={`/product/${item.slug}`} className={styles.imgWrap}>
+                      <img
+                        src={item.image}
+                        alt={item.title}
+                        className={styles.img}
+                      />
                     </Link>
-                    <button
-                      type="button"
-                      aria-label={`Save ${item.title} to wishlist`}
-                      className={`${styles.heartBtn} ${wished ? styles.heartActive : ""}`}
-                      onClick={() => toggleWishlist(item.slug, key)}
-                    >
-                      <Heart size={16} fill={wished ? "currentColor" : "none"} />
-                    </button>
-                  </div>
-                  <div style={{ marginTop: 4 }}>
-                    <PriceDisplay
-                      priceBdt={item.priceBdt}
-                      salePriceBdt={item.salePriceBdt}
-                      size="sm"
-                    />
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+                    <div className={styles.cardTopRow}>
+                      <Link href={`/product/${item.slug}`} className={styles.cardTitle}>
+                        {item.title}
+                      </Link>
+                      <button
+                        type="button"
+                        aria-label={`Save ${item.title} to wishlist`}
+                        className={`${styles.heartBtn} ${wished ? styles.heartActive : ""}`}
+                        onClick={() => toggleWishlist(item.slug, key)}
+                      >
+                        <Heart size={16} fill={wished ? "currentColor" : "none"} />
+                      </button>
+                    </div>
+                    <div style={{ marginTop: 4 }}>
+                      <PriceDisplay
+                        priceBdt={item.priceBdt}
+                        salePriceBdt={item.salePriceBdt}
+                        size="sm"
+                      />
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
         </section>
       </main>
       <Footer />

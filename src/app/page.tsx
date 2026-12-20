@@ -211,7 +211,7 @@ export default function HomePage() {
         {/* 2. NEW ARRIVAL (Interactive Carousel on Mobile & Desktop) */}
         <section className={styles.section} aria-labelledby="new-arrival-heading">
           <h2 id="new-arrival-heading" className={styles.sectionTitle}>
-            NEW ARRIVAL
+            <Link href="/new-arrival">NEW ARRIVAL</Link>
           </h2>
 
           {/* Mobile Single Showcase Carousel */}
@@ -300,6 +300,12 @@ export default function HomePage() {
             >
               <ChevronRight size={18} />
             </button>
+          </div>
+
+          <div className={styles.seeAllWrap}>
+            <Link href="/new-arrival" className={styles.seeAllBtn}>
+              See All
+            </Link>
           </div>
         </section>
 

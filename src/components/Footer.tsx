@@ -30,8 +30,8 @@ export function Footer() {
             </div>
             <p className={styles.brandBio}>
               CYOS, the leading Online fashion brand in Bangladesh, is synonymous
-              with trendy and effortless style. Offering value fashion for men,
-              women, teenagers and kids, CYOS designs statement-making
+              with trendy and effortless style. Offering value fashion for men and
+              women, CYOS designs statement-making
               accessories and lifestyle products inspired by global fashion
               trends. Ensuring value-conscious fashion for all, CYOS creates a
               delightful shopping experience through its well-designed stores,
