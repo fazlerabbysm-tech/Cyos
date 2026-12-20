@@ -25,6 +25,10 @@ async function ProductLoader({ params }: { params: Promise<{ slug: string }> }) 
   let product: CatalogProduct;
 
   if (dbProduct) {
+    const parsedGallery = Array.isArray(dbProduct.gallery)
+      ? dbProduct.gallery.filter((item): item is string => typeof item === "string")
+      : [];
+
     product = {
       slug: dbProduct.slug,
       title: dbProduct.title,
@@ -37,7 +41,7 @@ async function ProductLoader({ params }: { params: Promise<{ slug: string }> }) 
       category: dbProduct.category,
       collection: dbProduct.collection as CatalogProduct["collection"],
       image: dbProduct.image,
-      gallery: dbProduct.gallery.length > 0 ? dbProduct.gallery : [dbProduct.image],
+      gallery: parsedGallery.length > 0 ? parsedGallery : [dbProduct.image],
       sizes:
         dbProduct.variants.length > 0
           ? dbProduct.variants.map((v) => v.size)

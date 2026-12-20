@@ -17,21 +17,21 @@ export async function GET(req: NextRequest) {
     };
 
     if (collection) {
-      where.collection = { equals: collection, mode: "insensitive" };
+      where.collection = { equals: collection };
     }
 
     if (category && category.toLowerCase() !== "all") {
-      where.category = { contains: category, mode: "insensitive" };
+      where.category = { contains: category };
     }
 
     if (q) {
       where.OR = [
-        { title: { contains: q, mode: "insensitive" } },
-        { description: { contains: q, mode: "insensitive" } },
-        { category: { contains: q, mode: "insensitive" } },
-        { color: { contains: q, mode: "insensitive" } },
-        { sku: { contains: q, mode: "insensitive" } },
-        { collection: { contains: q, mode: "insensitive" } },
+        { title: { contains: q } },
+        { description: { contains: q } },
+        { category: { contains: q } },
+        { color: { contains: q } },
+        { sku: { contains: q } },
+        { collection: { contains: q } },
       ];
     }
 

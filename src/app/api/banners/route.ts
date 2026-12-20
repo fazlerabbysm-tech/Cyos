@@ -1,8 +1,8 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { HERO_SLIDES } from "@/data/homepage";
 
-export async function GET() {
+export async function GET(_req: NextRequest) {
   try {
     let banners = await prisma.heroBanner.findMany({
       where: { active: true },

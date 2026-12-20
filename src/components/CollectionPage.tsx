@@ -56,7 +56,7 @@ export function CollectionPage({
                 category: string;
                 collection: CatalogProduct["collection"];
                 image: string;
-                gallery: string[];
+                gallery: unknown;
                 description: string;
               }) => ({
                 slug: p.slug,
@@ -69,7 +69,9 @@ export function CollectionPage({
                 category: p.category,
                 collection: p.collection,
                 image: p.image,
-                gallery: p.gallery,
+                gallery: Array.isArray(p.gallery)
+                  ? p.gallery.filter((item): item is string => typeof item === "string")
+                  : [p.image],
                 sizes: ["S", "M", "L", "XL"],
                 description: p.description,
               })
