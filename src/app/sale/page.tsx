@@ -32,12 +32,16 @@ export default function SalePage() {
   const [items, setItems] = useState<SaleItem[]>(FALLBACK_SALE);
 
   useEffect(() => {
-    fetch("/api/products?collection=sale", { cache: "no-store" })
+    fetch("/api/products?limit=100", { cache: "no-store" })
       .then((r) => r.json())
       .then((data) => {
-        if (Array.isArray(data.products) && data.products.length > 0) {
+        if (Array.isArray(data.products)) {
+          const saleProducts = data.products.filter(
+            (p: { collection?: string; priceBdt: number; salePriceBdt: number | null }) =>
+              p.collection === "sale" || (p.salePriceBdt != null && p.salePriceBdt < p.priceBdt)
+          );
           setItems(
-            data.products.map(
+            saleProducts.map(
               (p: {
                 slug: string;
                 title: string;

@@ -36,51 +36,68 @@ export function CollectionPage({
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const q = params.get("q");
+    const catParam = params.get("category");
+    if (catParam) {
+      setSelectedCategory(catParam);
+    }
+
     const url = q
-      ? `/api/products?q=${encodeURIComponent(q)}`
-      : `/api/products`;
+      ? `/api/products?q=${encodeURIComponent(q)}&limit=100`
+      : `/api/products?limit=100`;
 
     fetch(url, { cache: "no-store" })
       .then((r) => r.json())
       .then((data) => {
-        if (Array.isArray(data.products) && data.products.length > 0) {
-          setProducts(
-            data.products.map(
-              (p: {
-                slug: string;
-                title: string;
-                priceBdt: number;
-                salePriceBdt: number | null;
-                sku: string;
-                color: string;
-                category: string;
-                collection: CatalogProduct["collection"];
-                image: string;
-                gallery: unknown;
-                description: string;
-              }) => ({
-                slug: p.slug,
-                title: p.title,
-                price: `৳ ${(p.salePriceBdt ?? p.priceBdt).toLocaleString()}`,
-                priceBdt: p.priceBdt,
-                salePriceBdt: p.salePriceBdt,
-                sku: p.sku,
-                color: p.color,
-                category: p.category,
-                collection: p.collection,
-                image: p.image,
-                gallery: Array.isArray(p.gallery)
-                  ? p.gallery.filter((item): item is string => typeof item === "string")
-                  : [p.image],
-                sizes: ["S", "M", "L", "XL"],
-                description: p.description,
-              })
-            )
+        if (Array.isArray(data.products)) {
+          const mapped: CatalogProduct[] = data.products.map(
+            (p: {
+              slug: string;
+              title: string;
+              priceBdt: number;
+              salePriceBdt: number | null;
+              sku: string;
+              color: string;
+              category: string;
+              collection: CatalogProduct["collection"];
+              image: string;
+              gallery: unknown;
+              description: string;
+            }) => ({
+              slug: p.slug,
+              title: p.title,
+              price: `৳ ${(p.salePriceBdt ?? p.priceBdt).toLocaleString()}`,
+              priceBdt: p.priceBdt,
+              salePriceBdt: p.salePriceBdt,
+              sku: p.sku,
+              color: p.color,
+              category: p.category,
+              collection: p.collection,
+              image: p.image,
+              gallery: Array.isArray(p.gallery)
+                ? p.gallery.filter((item): item is string => typeof item === "string")
+                : [p.image],
+              sizes: ["S", "M", "L", "XL"],
+              description: p.description,
+            })
           );
+
+          if (q) {
+            setProducts(mapped);
+          } else {
+            const sectionFiltered = mapped.filter((p) => {
+              const col = (p.collection || "").toLowerCase();
+              const cat = (p.category || "").toLowerCase();
+              if (variant === "women") {
+                return col === "women" || /\bwomen\b/.test(cat);
+              }
+              return col === "men" || /\bmen\b/.test(cat);
+            });
+            setProducts(sectionFiltered);
+          }
         }
       })
       .catch(() => {});
-  }, []);
+  }, [variant]);
 
   const bannerClass =
     variant === "women" ? styles.bannerWomen : styles.bannerMen;

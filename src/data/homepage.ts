@@ -142,30 +142,30 @@ export const CATEGORY_TABS = [
 
 export const CATEGORY_TILES_BY_TAB: Record<string, CategoryTile[]> = {
   women: [
-    { id: "w-1", label: "Abaya", image: "/images/cat-abaya.jpg", href: "/women" },
-    { id: "w-2", label: "Shrug", image: "/images/cat-shrug.jpg", href: "/women" },
-    { id: "w-3", label: "Shirt", image: "/images/cat-shirt.jpg", href: "/women" },
-    { id: "w-4", label: "Kameez", image: "/images/sale-kameez-pink.jpg", href: "/women" },
+    { id: "w-1", label: "Abaya", image: "/images/cat-abaya.jpg", href: "/women?category=Abaya" },
+    { id: "w-2", label: "Shrug", image: "/images/cat-shrug.jpg", href: "/women?category=Shrug" },
+    { id: "w-3", label: "Shirt", image: "/images/cat-shirt.jpg", href: "/women?category=Shirt" },
+    { id: "w-4", label: "Kameez", image: "/images/sale-kameez-pink.jpg", href: "/women?category=Kameez" },
   ],
   mens: [
-    { id: "m-1", label: "Panjabi", image: "/images/sale-kameez-black.jpg", href: "/men" },
-    { id: "m-2", label: "Shirts", image: "/images/cat-shirt.jpg", href: "/men" },
-    { id: "m-3", label: "Kurtas", image: "/images/new-arrival-shrug.jpg", href: "/men" },
+    { id: "m-1", label: "Panjabi", image: "/images/sale-kameez-black.jpg", href: "/men?category=Panjabi" },
+    { id: "m-2", label: "Shirts", image: "/images/cat-shirt.jpg", href: "/men?category=Shirt" },
+    { id: "m-3", label: "Kurtas", image: "/images/new-arrival-shrug.jpg", href: "/men?category=Kurta" },
   ],
   bag: [
-    { id: "b-1", label: "Tote Bags", image: "/images/cat-shrug.jpg", href: "/women" },
-    { id: "b-2", label: "Clutches", image: "/images/sale-kameez-pink.jpg", href: "/women" },
-    { id: "b-3", label: "Crossbody", image: "/images/cat-abaya.jpg", href: "/women" },
+    { id: "b-1", label: "Tote Bags", image: "/images/cat-shrug.jpg", href: "/women?category=Bag" },
+    { id: "b-2", label: "Clutches", image: "/images/sale-kameez-pink.jpg", href: "/women?category=Bag" },
+    { id: "b-3", label: "Crossbody", image: "/images/cat-abaya.jpg", href: "/women?category=Bag" },
   ],
   jewellery: [
-    { id: "j-1", label: "Earrings", image: "/images/sale-shirt-pink.jpg", href: "/women" },
-    { id: "j-2", label: "Necklaces", image: "/images/sale-kameez-black.jpg", href: "/women" },
-    { id: "j-3", label: "Bracelets", image: "/images/sale-shirt-red.jpg", href: "/women" },
+    { id: "j-1", label: "Earrings", image: "/images/sale-shirt-pink.jpg", href: "/women?category=Jewellery" },
+    { id: "j-2", label: "Necklaces", image: "/images/sale-kameez-black.jpg", href: "/women?category=Jewellery" },
+    { id: "j-3", label: "Bracelets", image: "/images/sale-shirt-red.jpg", href: "/women?category=Jewellery" },
   ],
   accessories: [
-    { id: "a-1", label: "Hijabs", image: "/images/cat-abaya.jpg", href: "/women" },
-    { id: "a-2", label: "Sunglasses", image: "/images/sale-shirt-red.jpg", href: "/women" },
-    { id: "a-3", label: "Scarves", image: "/images/sale-shirt-pink.jpg", href: "/women" },
+    { id: "a-1", label: "Hijabs", image: "/images/cat-abaya.jpg", href: "/women?category=Accessories" },
+    { id: "a-2", label: "Sunglasses", image: "/images/sale-shirt-red.jpg", href: "/women?category=Accessories" },
+    { id: "a-3", label: "Scarves", image: "/images/sale-shirt-pink.jpg", href: "/women?category=Accessories" },
   ],
 };
 

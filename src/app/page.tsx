@@ -84,7 +84,37 @@ export default function HomePage() {
       })
       .catch(() => {});
 
-    fetch("/api/products?limit=50", { cache: "no-store" })
+    fetch("/api/products?collection=new-arrival&limit=100", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((data) => {
+        if (!Array.isArray(data.products)) return;
+        const arrivals: HomeProduct[] = data.products.map(
+          (p: {
+            id: string;
+            slug: string;
+            title: string;
+            priceBdt: number;
+            salePriceBdt: number | null;
+            image: string;
+            category: string;
+            collection: string;
+          }) => ({
+            id: p.id,
+            title: p.title,
+            priceBdt: p.priceBdt,
+            salePriceBdt: p.salePriceBdt,
+            image: p.image,
+            category: p.category,
+            collection: p.collection,
+            href: `/product/${p.slug}`,
+          })
+        );
+        setNewArrivals(arrivals);
+        setArrivalIndex(0);
+      })
+      .catch(() => {});
+
+    fetch("/api/products?limit=100", { cache: "no-store" })
       .then((r) => r.json())
       .then((data) => {
         if (!Array.isArray(data.products) || data.products.length === 0) return;
@@ -109,17 +139,6 @@ export default function HomePage() {
             href: `/product/${p.slug}`,
           })
         );
-
-        const arrivals = mapped.filter((p) => p.collection === "new-arrival");
-        // Show New Arrivals first, and include latest products so newly added items always appear
-        const mergedArrivals =
-          arrivals.length >= 4
-            ? arrivals
-            : [...arrivals, ...mapped.filter((p) => p.collection !== "new-arrival")];
-        if (mergedArrivals.length > 0) {
-          setNewArrivals(mergedArrivals);
-          setArrivalIndex(0);
-        }
 
         const sales = mapped.filter(
           (p) => p.collection === "sale" || (p.salePriceBdt && p.salePriceBdt < p.priceBdt)
@@ -215,39 +234,45 @@ export default function HomePage() {
           </h2>
 
           {/* Mobile Single Showcase Carousel */}
-          <div className={styles.newArrivalMobile}>
-            <button
-              type="button"
-              className={`${styles.carouselArrow} ${styles.arrowLeft}`}
-              aria-label="Previous new arrival"
-              onClick={() =>
-                setArrivalIndex((prev) =>
-                  prev === 0 ? newArrivals.length - 1 : prev - 1
-                )
-              }
-            >
-              <ChevronLeft size={16} />
-            </button>
+          {currentArrival ? (
+            <div className={styles.newArrivalMobile}>
+              <button
+                type="button"
+                className={`${styles.carouselArrow} ${styles.arrowLeft}`}
+                aria-label="Previous new arrival"
+                onClick={() =>
+                  setArrivalIndex((prev) =>
+                    prev === 0 ? newArrivals.length - 1 : prev - 1
+                  )
+                }
+              >
+                <ChevronLeft size={16} />
+              </button>
 
-            <Link href={currentArrival.href} className={styles.newArrivalCard}>
-              <img
-                src={currentArrival.image}
-                alt={currentArrival.title}
-                className={styles.newArrivalImg}
-              />
-            </Link>
+              <Link href={currentArrival.href} className={styles.newArrivalCard}>
+                <img
+                  src={currentArrival.image}
+                  alt={currentArrival.title}
+                  className={styles.newArrivalImg}
+                />
+              </Link>
 
-            <button
-              type="button"
-              className={`${styles.carouselArrow} ${styles.arrowRight}`}
-              aria-label="Next new arrival"
-              onClick={() =>
-                setArrivalIndex((prev) => (prev + 1) % newArrivals.length)
-              }
-            >
-              <ChevronRight size={16} />
-            </button>
-          </div>
+              <button
+                type="button"
+                className={`${styles.carouselArrow} ${styles.arrowRight}`}
+                aria-label="Next new arrival"
+                onClick={() =>
+                  setArrivalIndex((prev) => (prev + 1) % newArrivals.length)
+                }
+              >
+                <ChevronRight size={16} />
+              </button>
+            </div>
+          ) : (
+            <p style={{ textAlign: "center", color: "#666", padding: "16px 0" }}>
+              No new arrival products available right now.
+            </p>
+          )}
 
           {/* Desktop 4-Card Interactive Carousel */}
           <div className={styles.newArrivalDesktopWrap}>
