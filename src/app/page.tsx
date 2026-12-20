@@ -2,14 +2,13 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, ShoppingBag, Shirt, Gem } from "lucide-react";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { PriceDisplay } from "@/components/PriceDisplay";
 import {
   HERO_SLIDES,
   NEW_ARRIVAL_SLIDES,
-  CATEGORY_TABS,
   CATEGORY_TILES_BY_TAB,
   SALE_PRODUCTS,
 } from "@/data/homepage";
@@ -63,14 +62,25 @@ const FALLBACK_SALES: HomeProduct[] = SALE_PRODUCTS.map((item) => ({
   href: item.href,
 }));
 
+const CATEGORY_CAROUSEL_ROWS = [
+  { key: "women", label: "WOMEN'S CLOTHING", href: "/women" },
+  { key: "mens", label: "MEN'S CLOTHING", href: "/men" },
+  { key: "bag", label: "Bags", href: "/women?category=Bag" },
+  { key: "jewellery", label: "Jewellery", href: "/women?category=Jewellery" },
+] as const;
+
 export default function HomePage() {
   const [heroSlides, setHeroSlides] = useState<HeroSlide[]>(HERO_SLIDES);
   const [heroIndex, setHeroIndex] = useState(0);
   const [newArrivals, setNewArrivals] = useState<HomeProduct[]>(FALLBACK_ARRIVALS);
   const [saleItems, setSaleItems] = useState<HomeProduct[]>(FALLBACK_SALES);
   const [arrivalIndex, setArrivalIndex] = useState(0);
-  const [activeCategoryTab, setActiveCategoryTab] = useState<string>("women");
-  const [categoryOffset, setCategoryOffset] = useState(0);
+  const [categoryOffsets, setCategoryOffsets] = useState<Record<string, number>>({
+    women: 0,
+    mens: 0,
+    bag: 0,
+    jewellery: 0,
+  });
   const [saleOffset, setSaleOffset] = useState(0);
 
   useEffect(() => {
@@ -153,7 +163,6 @@ export default function HomePage() {
 
   const currentHero = heroSlides[heroIndex] ?? heroSlides[0];
   const currentArrival = newArrivals[arrivalIndex % newArrivals.length] ?? newArrivals[0];
-  const categoryTiles = CATEGORY_TILES_BY_TAB[activeCategoryTab] || [];
 
   const visibleDesktopArrivals =
     newArrivals.length <= 4
@@ -162,19 +171,14 @@ export default function HomePage() {
           (offset) => newArrivals[(arrivalIndex + offset) % newArrivals.length]
         );
 
-  const handleCategoryTabChange = (tabId: string) => {
-    setActiveCategoryTab(tabId);
-    setCategoryOffset(0);
+  const rotateCategoryRow = (key: string, length: number, delta: number) => {
+    if (length === 0) return;
+    setCategoryOffsets((prev) => {
+      const current = prev[key] ?? 0;
+      const next = (current + delta + length) % length;
+      return { ...prev, [key]: next };
+    });
   };
-
-  const visibleCategories =
-    categoryTiles.length <= 3
-      ? categoryTiles
-      : [
-          categoryTiles[categoryOffset % categoryTiles.length],
-          categoryTiles[(categoryOffset + 1) % categoryTiles.length],
-          categoryTiles[(categoryOffset + 2) % categoryTiles.length],
-        ];
 
   const rotatedSaleProducts =
     saleItems.length === 0
@@ -334,70 +338,87 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* 3. BROWS CATEGORY */}
+        {/* 3. CATEGORIES (Multi-row Carousel Style) */}
         <section className={styles.section} aria-labelledby="brows-category-heading">
           <h2 id="brows-category-heading" className={styles.sectionTitle}>
-            BROWS CATEGORY
+            CATEGORIES
           </h2>
 
-          <div className={styles.tabList} role="tablist" aria-label="Category tabs">
-            {CATEGORY_TABS.map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={activeCategoryTab === tab.id}
-                className={`${styles.tabPill} ${
-                  activeCategoryTab === tab.id ? styles.tabPillActive : ""
-                }`}
-                onClick={() => handleCategoryTabChange(tab.id)}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
+          <div className={styles.categoryRowsWrap}>
+            {CATEGORY_CAROUSEL_ROWS.map((row) => {
+              const tiles = CATEGORY_TILES_BY_TAB[row.key] || [];
+              const offset = categoryOffsets[row.key] ?? 0;
+              const visibleTiles =
+                tiles.length <= 3
+                  ? tiles
+                  : [0, 1, 2].map((i) => tiles[(offset + i) % tiles.length]);
 
-          <div className={styles.categoryCarouselWrap}>
-            <button
-              type="button"
-              className={`${styles.carouselArrow} ${styles.arrowLeft}`}
-              aria-label="Previous categories"
-              onClick={() =>
-                setCategoryOffset((prev) =>
-                  prev === 0 ? Math.max(categoryTiles.length - 1, 0) : prev - 1
-                )
-              }
-            >
-              <ChevronLeft size={16} />
-            </button>
+              return (
+                <div key={row.key} className={styles.categoryRow}>
+                  <Link href={row.href} className={styles.categoryBadgeCard}>
+                    <div className={styles.categoryBadgeIcon}>
+                      {row.key === "women" ? (
+                        <svg
+                          width="52"
+                          height="52"
+                          viewBox="0 0 24 24"
+                          fill="currentColor"
+                          aria-hidden="true"
+                        >
+                          <path d="M9 3l1.5 3h3L15 3h2l-1.5 4.5L19 19H5l3.5-11.5L7 3h2z" />
+                        </svg>
+                      ) : row.key === "mens" ? (
+                        <Shirt size={48} strokeWidth={1.6} />
+                      ) : row.key === "bag" ? (
+                        <ShoppingBag size={48} strokeWidth={1.6} />
+                      ) : (
+                        <Gem size={48} strokeWidth={1.6} />
+                      )}
+                    </div>
+                    <span className={styles.categoryBadgeLabel}>{row.label}</span>
+                  </Link>
 
-            <div className={styles.categoryGrid}>
-              {visibleCategories.map((cat) => (
-                <Link key={cat.id} href={cat.href} className={styles.categoryCard}>
-                  <div className={styles.categoryImgWrap}>
-                    <img
-                      src={cat.image}
-                      alt={cat.label}
-                      className={styles.categoryImg}
-                    />
+                  <div className={styles.categoryRowCarousel}>
+                    <button
+                      type="button"
+                      className={`${styles.carouselArrow} ${styles.arrowLeft}`}
+                      aria-label={`Previous ${row.label}`}
+                      onClick={() => rotateCategoryRow(row.key, tiles.length, -1)}
+                    >
+                      <ChevronLeft size={16} />
+                    </button>
+
+                    <div className={styles.categoryGrid}>
+                      {visibleTiles.map((cat) => (
+                        <Link
+                          key={cat.id}
+                          href={cat.href}
+                          className={styles.categoryCard}
+                        >
+                          <div className={styles.categoryImgWrap}>
+                            <img
+                              src={cat.image}
+                              alt={cat.label}
+                              className={styles.categoryImg}
+                            />
+                          </div>
+                          <span className={styles.categoryLabel}>{cat.label}</span>
+                        </Link>
+                      ))}
+                    </div>
+
+                    <button
+                      type="button"
+                      className={`${styles.carouselArrow} ${styles.arrowRight}`}
+                      aria-label={`Next ${row.label}`}
+                      onClick={() => rotateCategoryRow(row.key, tiles.length, 1)}
+                    >
+                      <ChevronRight size={16} />
+                    </button>
                   </div>
-                  <span className={styles.categoryLabel}>{cat.label}</span>
-                </Link>
-              ))}
-            </div>
-
-            <button
-              type="button"
-              className={`${styles.carouselArrow} ${styles.arrowRight}`}
-              aria-label="Next categories"
-              onClick={() =>
-                setCategoryOffset((prev) =>
-                  categoryTiles.length ? (prev + 1) % categoryTiles.length : 0
-                )
-              }
-            >
-              <ChevronRight size={16} />
-            </button>
+                </div>
+              );
+            })}
           </div>
         </section>
 

@@ -138,7 +138,29 @@ export function ProductDetailClient({ product }: { product: CatalogProduct }) {
               </button>
             </div>
 
-            <p className={styles.shortDesc}>{product.description}</p>
+            <ul className={`${styles.specList} ${styles.shortDesc}`}>
+              <li>
+                <strong>Fabric:</strong> Breathable Premium Crepe / Hand-Finished
+                Georgette
+              </li>
+              <li>
+                <strong>Silhouette:</strong> Straight-Cut / Flowing Contemporary
+                Fit
+              </li>
+              <li>
+                <strong>Detailing:</strong> Artisan Karchupi &amp; Hand-Painted
+                Accents
+              </li>
+              <li>
+                <strong>Sleeves:</strong> Three-Quarter Sleeves
+              </li>
+              <li>
+                <strong>Care:</strong> Gentle hand wash or dry clean only
+              </li>
+              <li>
+                <strong>Origin:</strong> Designed &amp; Crafted in Bangladesh by CYOS
+              </li>
+            </ul>
 
             <p className={styles.colorRow}>
               <strong>Color:</strong> {product.color}
@@ -275,29 +297,7 @@ export function ProductDetailClient({ product }: { product: CatalogProduct }) {
         {/* Description */}
         <section className={styles.descSection}>
           <h2 className={styles.descTab}>Description</h2>
-          <ul className={styles.specList}>
-            <li>
-              <strong>Fabric:</strong> Breathable Premium Crepe / Hand-Finished
-              Georgette
-            </li>
-            <li>
-              <strong>Silhouette:</strong> Straight-Cut / Flowing Contemporary
-              Fit
-            </li>
-            <li>
-              <strong>Detailing:</strong> Artisan Karchupi &amp; Hand-Painted
-              Accents
-            </li>
-            <li>
-              <strong>Sleeves:</strong> Three-Quarter Sleeves
-            </li>
-            <li>
-              <strong>Care:</strong> Gentle hand wash or dry clean only
-            </li>
-            <li>
-              <strong>Origin:</strong> Designed &amp; Crafted in Bangladesh by CYOS
-            </li>
-          </ul>
+          <p className={styles.shortDesc}>{product.description}</p>
         </section>
 
         {/* Related Products */}

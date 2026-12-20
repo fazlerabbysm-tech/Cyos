@@ -2,13 +2,27 @@ import Link from "next/link";
 
 interface CyosLogoProps {
   variant?: "dark" | "light";
-  size?: "sm" | "md" | "lg";
+  size?: "sm" | "md" | "lg" | "xl";
 }
 
 export function CyosLogo({ variant = "dark", size = "md" }: CyosLogoProps) {
   const isLightBg = variant === "light";
-  const fontSize = size === "lg" ? "2.6rem" : size === "sm" ? "1.65rem" : "2.15rem";
-  const subFontSize = size === "lg" ? "0.68rem" : size === "sm" ? "0.5rem" : "0.6rem";
+  const fontSize =
+    size === "xl"
+      ? "3.8rem"
+      : size === "lg"
+      ? "2.6rem"
+      : size === "sm"
+      ? "1.65rem"
+      : "2.15rem";
+  const subFontSize =
+    size === "xl"
+      ? "0.95rem"
+      : size === "lg"
+      ? "0.68rem"
+      : size === "sm"
+      ? "0.5rem"
+      : "0.6rem";
 
   return (
     <Link

@@ -80,6 +80,10 @@
 }
 
 /* Mobile expandable search */
+.mobileSearchWrap {
+  position: relative;
+}
+
 .mobileSearchBar {
   display: flex;
   align-items: center;
@@ -102,6 +106,93 @@
   border-color: var(--cyos-plum);
 }
 
+/* Search auto-suggestions dropdown */
+.searchDropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  margin-top: 4px;
+  background: #ffffff;
+  color: var(--cyos-text);
+  border: 1px solid #e5e0eb;
+  border-radius: 6px;
+  box-shadow: 0 12px 28px rgba(24, 12, 36, 0.16);
+  z-index: 90;
+  overflow: hidden;
+  min-width: 280px;
+}
+
+.searchItem {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  background: #ffffff;
+  border: none;
+  border-bottom: 1px solid #f2eff5;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.searchItem:hover {
+  background: #f8f5fb;
+}
+
+.searchThumb {
+  width: 38px;
+  height: 46px;
+  object-fit: cover;
+  border-radius: 3px;
+  flex-shrink: 0;
+  background: #f3f1f6;
+}
+
+.searchMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.searchTitle {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #1f1726;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.searchSub {
+  font-size: 11px;
+  color: #6f667a;
+}
+
+.searchEmpty {
+  padding: 12px 14px;
+  font-size: 12px;
+  color: #6f667a;
+  text-align: center;
+}
+
+.searchViewAll {
+  display: block;
+  padding: 9px 12px;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--cyos-plum);
+  background: #faf8fc;
+  transition: background 0.15s ease;
+}
+
+.searchViewAll:hover {
+  background: #f1ebf7;
+}
+
 /* Desktop Header (hidden on mobile) */
 .desktopHeader {
   display: none;
@@ -117,6 +208,7 @@
   }
 
   .mobileBar,
+  .mobileSearchWrap,
   .mobileSearchBar {
     display: none;
   }
@@ -134,6 +226,11 @@
     padding: 14px 32px 10px;
     max-width: 1280px;
     margin: 0 auto;
+  }
+
+  .desktopSearchWrap {
+    position: relative;
+    max-width: 240px;
   }
 
   .desktopSearchForm {

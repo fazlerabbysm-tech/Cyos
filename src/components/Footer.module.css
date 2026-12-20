@@ -90,7 +90,24 @@
 .brandCol {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 18px;
+}
+
+.logoWrap {
+  margin-bottom: 4px;
+}
+
+.socialPlainLink {
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.2s ease, transform 0.2s ease;
+}
+
+.socialPlainLink:hover {
+  color: var(--cyos-rose-light);
+  transform: translateY(-1px);
 }
 
 .brandBio {
@@ -103,7 +120,7 @@
 .footerLinksCol {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
 
 .colHeading {
@@ -247,9 +264,10 @@
 
   .footerMain {
     display: grid;
-    grid-template-columns: 1.5fr 1fr 1fr 1.1fr;
+    grid-template-columns: 1.8fr 0.9fr 0.9fr 1.1fr;
+    align-items: center;
     gap: 32px;
-    padding: 48px 32px 36px;
+    padding: 52px 32px 44px;
   }
 
   .socialBlock {
